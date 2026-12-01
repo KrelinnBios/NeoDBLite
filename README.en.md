@@ -28,12 +28,12 @@ NeoDB Lite is an unofficial Android client for [NeoDB](https://neodb.social) and
 ## Features
 
 - Instance login: enter a NeoDB instance and authorize through the browser.
-- Discover feed: browse trending media by category and long-press items for quick marking.
+- Discover feed: browse trending now, personalized recommendations, category trends, featured collections, and original podcasts; long-press items for quick marking.
 - Item search: search across or within categories, keep recent queries, and show your marks and ratings in result rows.
 - Item details: view covers, descriptions, tags, external links, ratings, and community posts.
 - Item marking: manage shelf status, ratings, notes, tags, visibility, and mark dates, with tag suggestions and date validation. Separate tags with spaces.
 - My shelf: filter marks by status, category, tag, or keyword, with editing, deletion, and calendar views.
-- My profile: view account details, shelf statistics, recent completions, and created or liked collections.
+- My profile: view account details, shelf statistics, target progress, recent completions, and created or liked collections.
 - Preferences: switch themes or languages, check for updates, or log out.
 
 ## Screenshots

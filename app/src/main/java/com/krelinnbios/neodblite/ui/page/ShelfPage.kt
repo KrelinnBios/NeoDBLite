@@ -423,6 +423,7 @@ fun ShelfPage(
                                 postToFediverse = draft.shareToFediverse,
                                 createdTime = draft.createdTime
                             ),
+                            savedMessage = strings.saved,
                             onSuccess = { if (selectedTag != null) tagItemsVM.pagination.refresh() }
                         )
                         editingMark = null
@@ -430,6 +431,7 @@ fun ShelfPage(
                     onDelete = {
                         shelfVM.deleteMark(
                             uuid,
+                            deletedMessage = strings.markDeleted,
                             onSuccess = { if (selectedTag != null) tagItemsVM.pagination.refresh() }
                         )
                         editingMark = null

@@ -68,12 +68,12 @@ class DetailViewModel : ViewModel() {
         }
     }
 
-    fun saveMark(uuid: String, request: MarkInRequest) {
+    fun saveMark(uuid: String, request: MarkInRequest, savedMessage: String = "已保存") {
         _saving.value = true
         viewModelScope.launch {
             repo.postMark(uuid, request)
                 .onSuccess {
-                    _toast.value = "已保存"
+                    _toast.value = savedMessage
                     repo.mark(uuid).onSuccess { _mark.value = it }
                     MarkEventBus.markDirty()
                 }
@@ -82,13 +82,13 @@ class DetailViewModel : ViewModel() {
         }
     }
 
-    fun deleteMark(uuid: String) {
+    fun deleteMark(uuid: String, deletedMessage: String = "已删除标记") {
         _saving.value = true
         viewModelScope.launch {
             repo.deleteMark(uuid)
                 .onSuccess {
                     _mark.value = null
-                    _toast.value = "已删除标记"
+                    _toast.value = deletedMessage
                     MarkEventBus.markDirty()
                 }
                 .onFailure { _toast.value = it.friendlyMessage() }

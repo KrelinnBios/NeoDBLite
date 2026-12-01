@@ -80,7 +80,7 @@ data class AppToastEvent(
 @Composable
 private fun AppToastPill(message: String) {
     Surface(
-        shape = MaterialTheme.shapes.small,
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.primary)

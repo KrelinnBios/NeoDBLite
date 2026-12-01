@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -191,15 +192,16 @@ fun ItemDetailPage(
                                 ratingGrade = draft.grade.takeIf { it > 0 },
                                 tags = draft.tags,
                                 postToFediverse = draft.shareToFediverse,
-                                createdTime = draft.createdTime
+                                    createdTime = draft.createdTime
+                                ),
+                                savedMessage = strings.saved
                             )
-                        )
-                        showSheet = false
-                    },
-                    onDelete = {
-                        detailVM.deleteMark(uuid)
-                        showSheet = false
-                    }
+                            showSheet = false
+                        },
+                        onDelete = {
+                            detailVM.deleteMark(uuid, deletedMessage = strings.markDeleted)
+                            showSheet = false
+                        }
                 )
             }
         }
@@ -275,7 +277,7 @@ private fun DetailContent(
         Button(
             onClick = onMark,
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small
+            shape = CircleShape
         ) {
             Text(if (markSummary.isNullOrBlank()) strings.mark else strings.editMark)
         }
@@ -475,7 +477,7 @@ private fun CommunitySection(
         OutlinedButton(
             onClick = { Browser.open(context, browserUrl) },
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small
+            shape = CircleShape
         ) {
             Text(strings.openCommunityInBrowser)
         }

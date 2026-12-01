@@ -148,12 +148,17 @@ class ShelfViewModel : ViewModel() {
         }
     }
 
-    fun saveMark(uuid: String, request: MarkInRequest, onSuccess: (() -> Unit)? = null) {
+    fun saveMark(
+        uuid: String,
+        request: MarkInRequest,
+        savedMessage: String = "已保存",
+        onSuccess: (() -> Unit)? = null
+    ) {
         if (uuid.isBlank()) return
         viewModelScope.launch {
             repo.postMark(uuid, request)
                 .onSuccess {
-                    _toast.value = "已保存"
+                    _toast.value = savedMessage
                     refresh()
                     MarkEventBus.markDirty()
                     onSuccess?.invoke()
@@ -162,12 +167,16 @@ class ShelfViewModel : ViewModel() {
         }
     }
 
-    fun deleteMark(uuid: String, onSuccess: (() -> Unit)? = null) {
+    fun deleteMark(
+        uuid: String,
+        deletedMessage: String = "已删除标记",
+        onSuccess: (() -> Unit)? = null
+    ) {
         if (uuid.isBlank()) return
         viewModelScope.launch {
             repo.deleteMark(uuid)
                 .onSuccess {
-                    _toast.value = "已删除标记"
+                    _toast.value = deletedMessage
                     refresh()
                     MarkEventBus.markDirty()
                     onSuccess?.invoke()

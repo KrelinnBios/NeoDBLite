@@ -138,6 +138,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     onClick = {
@@ -148,6 +149,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                     Text(strings.manualDownload, maxLines = 1, softWrap = false)
                 }
                 TextButton(
+                    shape = MaterialTheme.shapes.small,
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     onClick = onDismiss
@@ -156,6 +158,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.widthIn(min = 150.dp),
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -214,6 +217,7 @@ fun AppUpdateFailureDialog(reason: String, onDismiss: () -> Unit) {
         text = { Text("$reason\n\n${strings.openDownloadPageHint}") },
         confirmButton = {
             Button(
+                shape = MaterialTheme.shapes.small,
                 onClick = {
                     AppUpdateManager.openReleasesPage(context)
                     onDismiss()
@@ -223,7 +227,7 @@ fun AppUpdateFailureDialog(reason: String, onDismiss: () -> Unit) {
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(strings.cancel)
             }
         }

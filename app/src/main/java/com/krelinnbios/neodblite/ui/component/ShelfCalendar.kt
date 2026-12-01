@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -20,10 +19,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,7 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.krelinnbios.neodblite.data.model.MarkSchema
 import java.util.Calendar
@@ -80,9 +82,22 @@ fun ShelfCalendar(
         while (size % 7 != 0) add(null)
     }
     val maxCount = counts.filterKeys { it.startsWith(ym) }.values.maxOrNull() ?: 0
-    val primary = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val primary = colors.primary
+    val corner = MaterialTheme.shapes.small
+    val calendarOutline = colors.outline.copy(alpha = 0.35f)
 
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .border(
+                width = 1.dp,
+                color = calendarOutline,
+                shape = corner
+            )
+            .padding(4.dp)
+    ) {
         var showPicker by remember { mutableStateOf(false) }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -101,22 +116,28 @@ fun ShelfCalendar(
                 Text(
                     text = ym,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (monthsWithData.isNotEmpty()) colors.onSurface else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.clickable(enabled = monthsWithData.isNotEmpty()) { showPicker = true }
+                    modifier = Modifier
+                        .clickable(enabled = monthsWithData.isNotEmpty()) { showPicker = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
                 val yearsWithData = remember(monthsWithData) {
                     monthsWithData.map { it.substring(0, 4).toInt() }.distinct()
                 }
                 // 选择器只浏览有标记的年份。打开弹窗时重置为当前月份所在年份。
                 var pickYear by remember(showPicker) { mutableStateOf(year) }
-                // 锚点盒子与弹窗内容同宽（220dp + 左右 8dp 内边距）并在标题区居中，
-                // 弹窗贴锚点左缘展开即水平居中；盒子无点击处理，不影响标题的点按。
-                // 注意不要把 DropdownMenu 放进 BoxWithConstraints：其内容是子组合，
-                // 弹窗挂在子组合下会不随状态重组（年份切换/点选全部失效）。
-                Box(modifier = Modifier.width(236.dp).height(1.dp)) {
-                    DropdownMenu(expanded = showPicker, onDismissRequest = { showPicker = false }) {
-                        Column(modifier = Modifier.padding(8.dp).width(220.dp)) {
+                // 锚点与弹窗等宽，使月份选择器在年月标题下方居中展开。
+                val pickerWidth = 240.dp
+                Box(modifier = Modifier.width(pickerWidth).height(1.dp)) {
+                    DropdownMenu(
+                        expanded = showPicker,
+                        onDismissRequest = { showPicker = false },
+                        offset = DpOffset(0.dp, 10.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.width(pickerWidth).padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -126,6 +147,7 @@ fun ShelfCalendar(
                                 val previousYear = yearsWithData.getOrNull(pickYearIndex - 1)
                                 val nextYear = yearsWithData.getOrNull(pickYearIndex + 1)
                                 IconButton(
+                                    modifier = Modifier.height(36.dp),
                                     enabled = previousYear != null,
                                     onClick = { previousYear?.let { pickYear = it } }
                                 ) {
@@ -133,58 +155,54 @@ fun ShelfCalendar(
                                 }
                                 Text(
                                     text = pickYear.toString(),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.onSurface
                                 )
                                 IconButton(
+                                    modifier = Modifier.height(36.dp),
                                     enabled = nextYear != null,
                                     onClick = { nextYear?.let { pickYear = it } }
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                                 }
                             }
-                            Spacer(Modifier.height(4.dp))
-                            val markedMonths = monthsWithData
-                                .filter { it.startsWith("%04d-".format(pickYear)) }
-                                .map { it.substring(5, 7).toInt() }
-                            markedMonths.chunked(4).forEachIndexed { rowIndex, rowMonths ->
-                                androidx.compose.runtime.key(pickYear, rowIndex) {
-                                if (rowIndex > 0) Spacer(Modifier.height(4.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    rowMonths.forEach { m ->
-                                        val ymStr = "%04d-%02d".format(pickYear, m)
-                                        val selected = ym == ymStr
-                                        Surface(
-                                            modifier = Modifier.weight(1f).clickable {
-                                                ymOverride = ymStr
-                                                if (selectedDay != null) onSelectDay(null)
-                                                showPicker = false
-                                            },
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = if (selected) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.surfaceVariant
+                            Spacer(Modifier.height(2.dp))
+                            val markedMonths = monthsWithData.filter { it.startsWith("%04d-".format(pickYear)) }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                markedMonths.chunked(4).forEachIndexed { rowIndex, rowMonths ->
+                                    key(pickYear, rowIndex) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                                            ) {
-                                                Text(
-                                                    text = "%02d".format(m),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    textAlign = TextAlign.Center,
-                                                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                            rowMonths.forEach { month ->
+                                                val isSelected = ym == month
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .height(38.dp)
+                                                        .clip(corner)
+                                                        .background(if (isSelected) primary else colors.surfaceVariant)
+                                                        .semantics { selected = isSelected }
+                                                        .clickable {
+                                                            ymOverride = month
+                                                            if (selectedDay != null) onSelectDay(null)
+                                                            showPicker = false
+                                                        },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = month.takeLast(2),
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                            repeat(4 - rowMonths.size) {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
                                     }
-                                    repeat(4 - rowMonths.size) {
-                                        Spacer(modifier = Modifier.weight(1f))
-                                    }
-                                }
                                 }
                             }
                         }
@@ -231,10 +249,10 @@ fun ShelfCalendar(
                                 .weight(1f)
                                 .height(40.dp)
                                 .padding(2.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(corner)
                                 .background(if (cnt == 0) Color.Transparent else primary.copy(alpha = intensity))
                                 .then(
-                                    if (selected) Modifier.border(2.dp, primary, RoundedCornerShape(8.dp))
+                                    if (selected) Modifier.border(2.dp, primary, corner)
                                     else Modifier
                                 )
                                 .clickable(enabled = cnt > 0) {

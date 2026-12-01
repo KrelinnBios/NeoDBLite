@@ -272,7 +272,11 @@ private fun DetailContent(
         }
 
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onMark, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onMark,
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.small
+        ) {
             Text(if (markSummary.isNullOrBlank()) strings.mark else strings.editMark)
         }
 
@@ -386,7 +390,7 @@ private fun MyMarkCard(item: ItemBrief, mark: MarkSchema?, browserUrl: String?) 
                     Modifier.clickable { Browser.open(context, url) }
                 } ?: Modifier
             ),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
@@ -470,7 +474,8 @@ private fun CommunitySection(
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = { Browser.open(context, browserUrl) },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.small
         ) {
             Text(strings.openCommunityInBrowser)
         }
@@ -489,7 +494,7 @@ private fun CommunityEntryCard(entry: CommunityEntry) {
                     Modifier.clickable { Browser.open(context, url) }
                 } ?: Modifier
             ),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {

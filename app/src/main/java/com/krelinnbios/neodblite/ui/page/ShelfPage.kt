@@ -6,25 +6,30 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,26 +37,36 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.krelinnbios.neodblite.data.model.Category
@@ -70,7 +85,9 @@ import com.krelinnbios.neodblite.ui.component.LoadingBox
 import com.krelinnbios.neodblite.ui.component.MarkDraft
 import com.krelinnbios.neodblite.ui.component.MarkEditor
 import com.krelinnbios.neodblite.ui.component.MarkRow
+import com.krelinnbios.neodblite.ui.component.SearchFieldSurface
 import com.krelinnbios.neodblite.ui.component.ShelfCalendar
+import com.krelinnbios.neodblite.ui.i18n.AppStrings
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.vm.ShelfViewModel
 import com.krelinnbios.neodblite.ui.vm.TagItemsViewModel
@@ -79,7 +96,6 @@ import com.krelinnbios.neodblite.ui.vm.TagItemsViewModel
 @Composable
 fun ShelfPage(
     shelfVM: ShelfViewModel,
-    profileUrl: String?,
     onOpenItem: (ItemBrief) -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -87,12 +103,6 @@ fun ShelfPage(
 
     val shelfType by shelfVM.shelfType.collectAsState()
     val category by shelfVM.category.collectAsState()
-    val state by shelfVM.state.collectAsState()
-    val loadingMore by shelfVM.loadingMore.collectAsState()
-    val loadingAll by shelfVM.loadingAll.collectAsState()
-    val refreshing by shelfVM.refreshing.collectAsState()
-    val dataEpoch by shelfVM.dataEpoch.collectAsState()
-    val tagLoadingAll by tagItemsVM.loadingAll.collectAsState()
     val toast by shelfVM.toast.collectAsState()
     val userTags by shelfVM.userTags.collectAsState()
     val categoryCounts by shelfVM.categoryCounts.collectAsState()
@@ -105,6 +115,12 @@ fun ShelfPage(
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember(shelfType, category, selectedTag) { mutableStateOf(TextFieldValue("")) }
     var editingMark by remember { mutableStateOf<MarkSchema?>(null) }
+    val query = searchQuery.text.trim()
+    val calendarVisible = selectedTag == null && showCalendar
+    val date = selectedDay.takeIf { selectedTag == null }
+    val showAll = query.isNotBlank() || calendarVisible || date != null
+    val pagination = if (selectedTag == null) shelfVM.pagination else tagItemsVM.pagination
+    val loadingAll by pagination.loadingAll.collectAsState()
 
     DisposableEffect(shelfVM) {
         onDispose {
@@ -118,8 +134,15 @@ fun ShelfPage(
             shelfVM.consumeToast()
         }
     }
-    LaunchedEffect(selectedTag, category, shelfType) {
+    LaunchedEffect(selectedTag?.uuid, category, shelfType) {
         selectedTag?.uuid?.let { tagItemsVM.loadOnce(it, category, shelfType) }
+    }
+    LaunchedEffect(pagination, showAll, query, calendarVisible) {
+        shelfVM.pagination.setNeedsAll(selectedTag == null && showAll)
+        tagItemsVM.pagination.setNeedsAll(selectedTag != null && showAll)
+    }
+    LaunchedEffect(pagination) {
+        pagination.errors.collect { AppToast.show(it) }
     }
 
     val shelves = ShelfType.entries
@@ -193,8 +216,8 @@ fun ShelfPage(
             ) {
                 var tagsExpanded by remember { mutableStateOf(false) }
                 if (tagsExpanded) {
-                    DisposableEffect(shelfVM, category, profileUrl) {
-                        shelfVM.loadTags(profileUrl)
+                    DisposableEffect(shelfVM, shelfType, category) {
+                        shelfVM.loadTags()
                         onDispose { shelfVM.closeTagMenu() }
                     }
                 }
@@ -234,7 +257,7 @@ fun ShelfPage(
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
-                            onClick = { if (userTags.failed && !userTags.loading) shelfVM.loadTags(profileUrl) }
+                            onClick = { if (userTags.failed && !userTags.loading) shelfVM.loadTags() }
                         )
                     }
                 }
@@ -255,25 +278,50 @@ fun ShelfPage(
             }
         }
         if (showSearch) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text(strings.searchPlaceholder) },
-                trailingIcon = {
-                    if (searchQuery.text.isNotEmpty()) {
-                        IconButton(onClick = {
-                            searchQuery = TextFieldValue("")
-                        }) {
-                            Icon(Icons.Filled.Close, contentDescription = strings.clearInput)
+            var searchFocused by remember { mutableStateOf(false) }
+            val colors = MaterialTheme.colorScheme
+            SearchFieldSurface(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                focused = searchFocused
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            text = strings.searchPlaceholder,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurfaceVariant
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.text.isNotEmpty()) {
+                            IconButton(onClick = {
+                                searchQuery = TextFieldValue("")
+                            }) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = strings.clearInput,
+                                    tint = colors.onSurfaceVariant
+                                )
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-            val q = searchQuery.text.trim()
-            val isSearchLoading = q.isNotEmpty() && (loadingAll || tagLoadingAll)
-            if (isSearchLoading) {
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        cursorColor = colors.primary,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent
+                    ),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { searchFocused = it.isFocused }
+                )
+            }
+            if (query.isNotEmpty() && loadingAll) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 )
@@ -281,44 +329,25 @@ fun ShelfPage(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
-            val query = searchQuery.text.trim()
-            if (selectedTag != null) {
-                TagItemsContent(
-                    tagItemsVM = tagItemsVM,
-                    query = query,
-                    onOpenItem = onOpenItem,
-                    onEdit = { editingMark = it },
-                    strings = strings
-                )
-            } else {
+            key(shelfType, category, selectedTag?.uuid) {
+                val state by pagination.state.collectAsState()
+                val loadingPage by pagination.loadingPage.collectAsState()
                 when (val s = state) {
                     is UiState.Loading -> LoadingBox()
-                    is UiState.Error -> ErrorBox(s.message, onRetry = { shelfVM.reload() })
+                    is UiState.Error -> ErrorBox(s.message, onRetry = pagination::refresh)
                     is UiState.Success -> {
-                        val allMarks = s.data
-                        val displayed = allMarks
-                            .let { list ->
-                                val selectedDate = selectedDay
-                                if (selectedDate != null) {
-                                    list.filter { it.createdTime?.startsWith(selectedDate) == true }
-                                } else list
+                        val page = s.data
+                        val marks = if (showAll) page.allMarks ?: page.marks else page.marks
+                        val displayed = remember(marks, date, query) {
+                            marks.filter { mark ->
+                                (date == null || mark.createdTime?.startsWith(date) == true) &&
+                                    (query.isBlank() || mark.item?.bestTitle?.contains(query, ignoreCase = true) == true)
                             }
-                            .let { list ->
-                                if (query.isNotBlank()) {
-                                    list.filter { it.item?.bestTitle?.contains(query, ignoreCase = true) == true }
-                                } else list
-                            }
-
-                        val dataLoaded = state is UiState.Success
-                        // dataEpoch：下拉刷新会把数据重置回第一页，需要重新触发全量拉取。
-                        LaunchedEffect(query, showCalendar, dataLoaded, dataEpoch) {
-                            if (query.isNotBlank() || showCalendar) shelfVM.loadAll()
                         }
-
                         Column(modifier = Modifier.fillMaxSize()) {
-                            if (showCalendar) {
+                            if (calendarVisible) {
                                 ShelfCalendar(
-                                    marks = allMarks,
+                                    marks = marks,
                                     selectedDay = selectedDay,
                                     onSelectDay = { selectedDay = it }
                                 )
@@ -329,57 +358,30 @@ fun ShelfPage(
                                 }
                             }
 
-                            if (displayed.isEmpty()) {
-                                EmptyBox(strings.noContent)
-                            } else {
-                                val listState = rememberLazyListState()
-                                val shouldLoadMore by remember {
-                                    derivedStateOf {
-                                        val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                                        val total = listState.layoutInfo.totalItemsCount
-                                        total > 0 && last >= total - 3
+                            Box(modifier = Modifier.weight(1f)) {
+                                // 只有翻页或切换视图时重建列表，原页刷新保留滚动位置。
+                                key(if (showAll) 0 else page.number) {
+                                    if (selectedTag == null) {
+                                        PullToRefreshBox(
+                                            isRefreshing = loadingPage,
+                                            onRefresh = shelfVM::refresh,
+                                            modifier = Modifier.fillMaxSize()
+                                        ) {
+                                            ShelfMarkList(displayed, onOpenItem, { editingMark = it }, strings)
+                                        }
+                                    } else {
+                                        ShelfMarkList(displayed, onOpenItem, { editingMark = it }, strings)
                                     }
                                 }
-                                LaunchedEffect(shouldLoadMore) {
-                                    if (shouldLoadMore && query.isBlank() && !showCalendar) shelfVM.loadMore()
-                                }
-
-                                PullToRefreshBox(
-                                    isRefreshing = refreshing,
-                                    onRefresh = { shelfVM.refresh() },
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                                        items(displayed) { mark ->
-                                            val item = mark.item
-                                            if (item != null) {
-                                                val editAction: (() -> Unit)? = if (item.uuid.isNullOrBlank()) {
-                                                    null
-                                                } else {
-                                                    { editingMark = mark }
-                                                }
-                                                MarkRow(
-                                                    mark = mark,
-                                                    onClick = { onOpenItem(item) },
-                                                    onEdit = editAction
-                                                )
-                                            }
-                                        }
-                                        if (loadingMore) {
-                                            item {
-                                                Box(
-                                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        strings.loadingMore,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                            }
+                            if (!showAll && page.totalPages > 0) {
+                                ShelfPageControls(
+                                    page = page.number,
+                                    totalPages = page.totalPages,
+                                    loading = loadingPage,
+                                    onSelectPage = pagination::turnPage,
+                                    strings = strings
+                                )
                             }
                         }
                     }
@@ -421,14 +423,14 @@ fun ShelfPage(
                                 postToFediverse = draft.shareToFediverse,
                                 createdTime = draft.createdTime
                             ),
-                            onSuccess = { if (selectedTag != null) tagItemsVM.reload() }
+                            onSuccess = { if (selectedTag != null) tagItemsVM.pagination.refresh() }
                         )
                         editingMark = null
                     },
                     onDelete = {
                         shelfVM.deleteMark(
                             uuid,
-                            onSuccess = { if (selectedTag != null) tagItemsVM.reload() }
+                            onSuccess = { if (selectedTag != null) tagItemsVM.pagination.refresh() }
                         )
                         editingMark = null
                     }
@@ -439,71 +441,117 @@ fun ShelfPage(
 }
 
 @Composable
-private fun TagItemsContent(
-    tagItemsVM: TagItemsViewModel,
-    query: String,
+private fun ShelfMarkList(
+    marks: List<MarkSchema>,
     onOpenItem: (ItemBrief) -> Unit,
     onEdit: (MarkSchema) -> Unit,
-    strings: com.krelinnbios.neodblite.ui.i18n.AppStrings
+    strings: AppStrings
 ) {
-    val state by tagItemsVM.state.collectAsState()
-    val loadingMore by tagItemsVM.loadingMore.collectAsState()
-
-    val dataLoaded = state is UiState.Success
-    LaunchedEffect(query, dataLoaded) {
-        if (query.isNotBlank()) tagItemsVM.loadAll()
+    val rowKeys = remember(marks) {
+        val seen = mutableSetOf<String>()
+        marks.mapIndexed { index, mark ->
+            val uuid = mark.item?.uuid
+            if (!uuid.isNullOrBlank() && seen.add(uuid)) "item:$uuid" else "row:$index"
+        }
     }
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        itemsIndexed(marks, key = { index, _ -> rowKeys[index] }) { _, mark ->
+            mark.item?.let { item ->
+                MarkRow(
+                    mark = mark,
+                    onClick = { onOpenItem(item) },
+                    onEdit = if (item.uuid.isNullOrBlank()) null else { { onEdit(mark) } }
+                )
+            }
+        }
+        if (marks.isEmpty()) {
+            item { EmptyBox(strings.noContent, modifier = Modifier.fillParentMaxHeight()) }
+        }
+    }
+}
 
-    when (val s = state) {
-        is UiState.Loading -> LoadingBox()
-        is UiState.Error -> ErrorBox(s.message, onRetry = tagItemsVM::reload)
-        is UiState.Success -> {
-            val displayed = if (query.isNotBlank()) {
-                s.data.filter { it.item?.bestTitle?.contains(query, ignoreCase = true) == true }
-            } else s.data
-
-            if (displayed.isEmpty()) {
-                EmptyBox(strings.noContent)
-            } else {
-                val listState = rememberLazyListState()
-                val shouldLoadMore by remember {
-                    derivedStateOf {
-                        val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                        val total = listState.layoutInfo.totalItemsCount
-                        total > 0 && last >= total - 3
-                    }
-                }
-                LaunchedEffect(shouldLoadMore, displayed.size, query) {
-                    if (shouldLoadMore && query.isBlank()) tagItemsVM.loadMore()
-                }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                    items(displayed) { mark ->
-                        val item = mark.item
-                        if (item != null) {
-                            val editAction: (() -> Unit)? = if (item.uuid.isNullOrBlank()) {
-                                null
-                            } else {
-                                { onEdit(mark) }
-                            }
-                            MarkRow(
-                                mark = mark,
-                                onClick = { onOpenItem(item) },
-                                onEdit = editAction
+@Composable
+private fun ShelfPageControls(
+    page: Int,
+    totalPages: Int,
+    loading: Boolean,
+    onSelectPage: (Int) -> Unit,
+    strings: AppStrings
+) {
+    val canSelectPage = !loading && totalPages > 1
+    var expanded by remember(page, totalPages, canSelectPage) { mutableStateOf(false) }
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val pageLabelStyle = MaterialTheme.typography.labelLarge
+    val digits = totalPages.toString().length
+    val horizontalPadding = 12.dp
+    val menuWidth = remember(textMeasurer, density, pageLabelStyle, digits) {
+        val textWidth = ('0'..'9').maxOf { digit ->
+            textMeasurer.measure(digit.toString().repeat(digits), style = pageLabelStyle).size.width
+        }
+        maxOf(48.dp, with(density) { textWidth.toDp() } + horizontalPadding * 2)
+    }
+    val anchorWidth = maxOf(112.dp, menuWidth)
+    val menuHeight = minOf(
+        (LocalConfiguration.current.screenHeightDp * 0.45f).dp,
+        (minOf(totalPages, 6) * 48).dp
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = { onSelectPage(page - 1) }, enabled = !loading && page > 1) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = strings.previousPage)
+        }
+        Box(modifier = Modifier.width(anchorWidth), contentAlignment = Alignment.Center) {
+            TextButton(
+                onClick = { expanded = true },
+                enabled = canSelectPage,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.semantics { onClick(label = strings.selectPage, action = null) }
+            ) {
+                Text(page.toString())
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                offset = DpOffset((anchorWidth - menuWidth) / 2, 0.dp)
+            ) {
+                // 下拉菜单测量固有宽度，外层固定尺寸使内部列表可以独立滚动。
+                Box(modifier = Modifier.width(menuWidth).height(menuHeight)) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = rememberLazyListState(initialFirstVisibleItemIndex = page - 1)
+                    ) {
+                        items(count = totalPages) { index ->
+                            val number = index + 1
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = number.toString(),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        style = pageLabelStyle,
+                                        textAlign = TextAlign.Center,
+                                        color = if (number == page) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    expanded = false
+                                    onSelectPage(number)
+                                },
+                                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                                modifier = Modifier.semantics { selected = number == page }
                             )
-                        }
-                    }
-                    if (loadingMore) {
-                        item {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(strings.loadingMore, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
                         }
                     }
                 }
             }
+        }
+        IconButton(onClick = { onSelectPage(page + 1) }, enabled = !loading && page < totalPages) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = strings.nextPage)
         }
     }
 }

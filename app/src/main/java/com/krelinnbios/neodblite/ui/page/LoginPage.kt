@@ -65,6 +65,7 @@ fun LoginPage(authVM: AuthViewModel) {
         )
         Spacer(Modifier.height(16.dp))
         Button(
+            shape = MaterialTheme.shapes.small,
             onClick = {
                 authVM.beginLogin(host) { url -> Browser.open(context, url) }
             },

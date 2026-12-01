@@ -1,6 +1,5 @@
 package com.krelinnbios.neodblite.ui.page
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
@@ -16,11 +14,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -40,6 +37,7 @@ import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.ItemGridCard
 import com.krelinnbios.neodblite.ui.component.LoadingBox
 import com.krelinnbios.neodblite.ui.component.QuickMarkSheet
+import com.krelinnbios.neodblite.ui.component.SearchFieldSurface
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.vm.DiscoverViewModel
 
@@ -68,10 +66,20 @@ fun DiscoverPage(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(Category.entries) { cat ->
+                val selected = cat == category
                 FilterChip(
-                    selected = cat == category,
+                    selected = selected,
                     onClick = { discoverVM.selectCategory(cat) },
-                    label = { Text(strings.categoryLabel(cat)) }
+                    label = { Text(strings.categoryLabel(cat)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedLabelColor = MaterialTheme.colorScheme.primary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        selectedBorderColor = MaterialTheme.colorScheme.primary,
+                        selectedBorderWidth = 1.dp
+                    )
                 )
             }
         }
@@ -123,14 +131,10 @@ private fun SearchEntry(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
-    Surface(
+    SearchFieldSurface(
         modifier = modifier
-            .fillMaxWidth()
             .height(54.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),

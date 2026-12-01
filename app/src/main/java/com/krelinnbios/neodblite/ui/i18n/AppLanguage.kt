@@ -3,6 +3,7 @@ package com.krelinnbios.neodblite.ui.i18n
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.krelinnbios.neodblite.ui.theme.AppTheme
+import com.krelinnbios.neodblite.ui.theme.AppThemeMode
 import com.krelinnbios.neodblite.data.model.Category
 import com.krelinnbios.neodblite.data.model.ShelfType
 import com.krelinnbios.neodblite.data.model.Visibility
@@ -70,7 +71,11 @@ object AppLanguagePreference {
 data class AppStrings(
     val navSettings: String,
     val language: String,
+    val themeAppearance: String,
     val themeColor: String,
+    val themeSystem: String,
+    val themeLight: String,
+    val themeDark: String,
     val all: String,
     val searchScope: String,
     val searchPlaceholder: String,
@@ -86,6 +91,9 @@ data class AppStrings(
     val noContent: String,
     val loading: String,
     val loadingMore: String,
+    val previousPage: String,
+    val nextPage: String,
+    val selectPage: String,
     val retry: String,
     val noRating: String,
     val unnamedItem: String,
@@ -169,10 +177,16 @@ data class AppStrings(
     val openDownloadPage: String,
     val openDownloadPageHint: String,
     val themeBlueBlack: String,
-    val themeTealLight: String,
-    val themeTealDark: String,
+    val themeTeal: String,
+    val themeGreen: String,
     val themeSakura: String,
     val themePurple: String,
+    val themeMistBlue: String,
+    val themeApricot: String,
+    val themeWineRed: String,
+    val themeLavender: String,
+    val themeMilkTea: String,
+    val themeGraphite: String,
     val close: String,
     val bio: String,
     val noBio: String,
@@ -214,10 +228,22 @@ data class AppStrings(
 
     fun themeLabel(theme: AppTheme): String = when (theme) {
         AppTheme.BLUE_BLACK -> themeBlueBlack
-        AppTheme.TEAL_LIGHT -> themeTealLight
-        AppTheme.TEAL_DARK -> themeTealDark
+        AppTheme.TEAL -> themeTeal
+        AppTheme.GREEN -> themeGreen
         AppTheme.SAKURA -> themeSakura
         AppTheme.MIDNIGHT_PURPLE -> themePurple
+        AppTheme.MIST_BLUE -> themeMistBlue
+        AppTheme.APRICOT -> themeApricot
+        AppTheme.WINE_RED -> themeWineRed
+        AppTheme.LAVENDER -> themeLavender
+        AppTheme.MILK_TEA -> themeMilkTea
+        AppTheme.GRAPHITE -> themeGraphite
+    }
+
+    fun themeModeLabel(mode: AppThemeMode): String = when (mode) {
+        AppThemeMode.SYSTEM -> themeSystem
+        AppThemeMode.LIGHT -> themeLight
+        AppThemeMode.DARK -> themeDark
     }
 
     val languageSystem: String
@@ -335,7 +361,11 @@ private val Visibility.en: String get() = when (this) {
 val ZH_HANS = AppStrings(
     navSettings = "设置",
     language = "语言",
-    themeColor = "主题",
+    themeAppearance = "外观",
+    themeColor = "主题色",
+    themeSystem = "跟随系统",
+    themeLight = "浅色",
+    themeDark = "深色",
     all = "全部",
     searchScope = "选择搜索范围",
     searchPlaceholder = "输入名字搜索",
@@ -351,6 +381,9 @@ val ZH_HANS = AppStrings(
     noContent = "暂无内容",
     loading = "加载中…",
     loadingMore = "加载中…",
+    previousPage = "上一页",
+    nextPage = "下一页",
+    selectPage = "选择页码",
     retry = "重试",
     noRating = "暂无评分",
     unnamedItem = "未命名条目",
@@ -433,11 +466,17 @@ val ZH_HANS = AppStrings(
     checkUpdateFailed = "自动检查更新失败",
     openDownloadPage = "打开下载页",
     openDownloadPageHint = "可以前往 GitHub Releases 手动检查并下载最新版本。",
-    themeBlueBlack = "靛蓝·深",
-    themeTealLight = "海青·浅",
-    themeTealDark = "墨绿·深",
-    themeSakura = "樱粉·浅",
-    themePurple = "暮紫·深",
+    themeBlueBlack = "靛蓝",
+    themeTeal = "青绿",
+    themeGreen = "森绿",
+    themeSakura = "樱粉",
+    themePurple = "暮紫",
+    themeMistBlue = "雾蓝",
+    themeApricot = "杏橙",
+    themeWineRed = "酒红",
+    themeLavender = "薰紫",
+    themeMilkTea = "奶茶",
+    themeGraphite = "石墨",
     close = "关闭",
     bio = "个人简介",
     noBio = "暂无简介",
@@ -450,7 +489,11 @@ val ZH_HANS = AppStrings(
 val ZH_HANT = ZH_HANS.copy(
     navSettings = "設定",
     language = "語言",
-    themeColor = "主題",
+    themeAppearance = "外觀",
+    themeColor = "主題色",
+    themeSystem = "跟隨系統",
+    themeLight = "淺色",
+    themeDark = "深色",
     all = "全部",
     searchScope = "選擇搜尋範圍",
     searchPlaceholder = "輸入名稱搜尋",
@@ -466,6 +509,9 @@ val ZH_HANT = ZH_HANS.copy(
     noContent = "暫無內容",
     loading = "載入中…",
     loadingMore = "載入中…",
+    previousPage = "上一頁",
+    nextPage = "下一頁",
+    selectPage = "選擇頁碼",
     retry = "重試",
     noRating = "暫無評分",
     unnamedItem = "未命名條目",
@@ -547,11 +593,17 @@ val ZH_HANT = ZH_HANS.copy(
     checkUpdateFailed = "自動檢查更新失敗",
     openDownloadPage = "打開下載頁",
     openDownloadPageHint = "可以前往 GitHub Releases 手動檢查並下載最新版本。",
-    themeBlueBlack = "靛藍·深",
-    themeTealLight = "海青·淺",
-    themeTealDark = "墨綠·深",
-    themeSakura = "櫻粉·淺",
-    themePurple = "暮紫·深",
+    themeBlueBlack = "靛藍",
+    themeTeal = "青綠",
+    themeGreen = "森綠",
+    themeSakura = "櫻粉",
+    themePurple = "暮紫",
+    themeMistBlue = "霧藍",
+    themeApricot = "杏橙",
+    themeWineRed = "酒紅",
+    themeLavender = "薰紫",
+    themeMilkTea = "奶茶",
+    themeGraphite = "石墨",
     close = "關閉",
     bio = "個人簡介",
     noBio = "暫無簡介",
@@ -564,7 +616,11 @@ val ZH_HANT = ZH_HANS.copy(
 val EN = ZH_HANS.copy(
     navSettings = "Settings",
     language = "Language",
-    themeColor = "Theme",
+    themeAppearance = "Appearance",
+    themeColor = "Theme color",
+    themeSystem = "Follow system",
+    themeLight = "Light",
+    themeDark = "Dark",
     all = "All",
     searchScope = "Choose search scope",
     searchPlaceholder = "Search by name",
@@ -580,6 +636,9 @@ val EN = ZH_HANS.copy(
     noContent = "No content yet",
     loading = "Loading…",
     loadingMore = "Loading…",
+    previousPage = "Previous page",
+    nextPage = "Next page",
+    selectPage = "Select page",
     retry = "Retry",
     noRating = "No rating",
     unnamedItem = "Untitled item",
@@ -662,11 +721,17 @@ val EN = ZH_HANS.copy(
     checkUpdateFailed = "Auto check failed",
     openDownloadPage = "Open download page",
     openDownloadPageHint = "You can check and download the latest version manually on GitHub Releases.",
-    themeBlueBlack = "Indigo · Dark",
-    themeTealLight = "Teal · Light",
-    themeTealDark = "Ink Green · Dark",
-    themeSakura = "Sakura Pink · Light",
-    themePurple = "Twilight Purple · Dark",
+    themeBlueBlack = "Indigo",
+    themeTeal = "Teal",
+    themeGreen = "Forest Green",
+    themeSakura = "Sakura Pink",
+    themePurple = "Twilight Purple",
+    themeMistBlue = "Mist Blue",
+    themeApricot = "Apricot",
+    themeWineRed = "Wine Red",
+    themeLavender = "Lavender",
+    themeMilkTea = "Milk Tea",
+    themeGraphite = "Graphite",
     close = "Close",
     bio = "Bio",
     noBio = "No bio yet",

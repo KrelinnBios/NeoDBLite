@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -420,6 +421,7 @@ fun MarkEditor(
         Spacer(Modifier.height(20.dp))
         Button(
             enabled = !saving,
+            shape = CircleShape,
             onClick = {
                 val createdTime = if (specifyDate) markDateToCreatedTime(formatMarkDateInput(selectedDate.text)) else null
                 if (specifyDate && (createdTime == null || markDateInputHasWarning(selectedDate.text))) {
@@ -448,7 +450,12 @@ fun MarkEditor(
         }
         if (hasExisting) {
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onDelete, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onDelete,
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape
+            ) {
                 Text(strings.deleteMark)
             }
         }

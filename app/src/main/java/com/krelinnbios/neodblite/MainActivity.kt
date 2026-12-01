@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 
@@ -59,8 +60,8 @@ import com.krelinnbios.neodblite.ui.page.LoginPage
 import com.krelinnbios.neodblite.ui.page.ProfilePage
 import com.krelinnbios.neodblite.ui.page.SearchPage
 import com.krelinnbios.neodblite.ui.page.ShelfPage
-import com.krelinnbios.neodblite.ui.theme.AppTheme
 import com.krelinnbios.neodblite.ui.theme.AppThemePreference
+import com.krelinnbios.neodblite.ui.theme.AppThemeSettings
 import com.krelinnbios.neodblite.ui.theme.NeoDBLiteTheme
 import com.krelinnbios.neodblite.ui.vm.AuthState
 import com.krelinnbios.neodblite.ui.vm.AuthViewModel
@@ -70,7 +71,6 @@ import com.krelinnbios.neodblite.ui.vm.DetailViewModel
 import com.krelinnbios.neodblite.ui.vm.DiscoverViewModel
 import com.krelinnbios.neodblite.ui.vm.ProfileViewModel
 import com.krelinnbios.neodblite.ui.vm.SearchViewModel
-import com.krelinnbios.neodblite.util.profileWebUrl
 import com.krelinnbios.neodblite.ui.vm.ShelfViewModel
 import com.krelinnbios.neodblite.util.AppUpdateCheckResult
 import com.krelinnbios.neodblite.util.AppUpdateInfo
@@ -146,8 +146,8 @@ private val bottomDestinations = listOf(
 
 @Composable
 private fun NeoDBLiteApp(
-    currentTheme: AppTheme,
-    onThemeChange: (AppTheme) -> Unit,
+    currentTheme: AppThemeSettings,
+    onThemeChange: (AppThemeSettings) -> Unit,
     currentLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
@@ -181,8 +181,8 @@ private fun NeoDBLiteApp(
 private fun MainScaffold(
     authVM: AuthViewModel,
     userName: com.krelinnbios.neodblite.data.model.NeoUser,
-    currentTheme: AppTheme,
-    onThemeChange: (AppTheme) -> Unit,
+    currentTheme: AppThemeSettings,
+    onThemeChange: (AppThemeSettings) -> Unit,
     currentLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
@@ -265,7 +265,10 @@ private fun MainScaffold(
                                     }
                                 }
                             },
-                            icon = { Icon(dest.icon, contentDescription = dest.route) }
+                            icon = { Icon(dest.icon, contentDescription = dest.route) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary
+                            )
                         )
                     }
                 }
@@ -292,7 +295,7 @@ private fun MainScaffold(
                 )
             }
             composable("shelf") {
-                ShelfPage(shelfVM, profileWebUrl(userName, authVM.currentHost), onOpenItem = openItem)
+                ShelfPage(shelfVM, onOpenItem = openItem)
             }
             composable("profile") {
                 ProfilePage(

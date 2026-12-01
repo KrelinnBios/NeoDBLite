@@ -3,6 +3,7 @@ package com.krelinnbios.neodblite.ui.page
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,8 +21,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -53,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +78,8 @@ import com.krelinnbios.neodblite.ui.component.LoadingBox
 import com.krelinnbios.neodblite.ui.i18n.AppLanguage
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.theme.AppTheme
+import com.krelinnbios.neodblite.ui.theme.AppThemeMode
+import com.krelinnbios.neodblite.ui.theme.AppThemeSettings
 import com.krelinnbios.neodblite.ui.vm.ProfileViewModel
 import com.krelinnbios.neodblite.util.AppUpdateCheckResult
 import com.krelinnbios.neodblite.util.AppUpdateInfo
@@ -93,8 +99,8 @@ fun ProfilePage(
     onOpenItem: (ItemBrief) -> Unit,
     onOpenShelf: (ShelfType) -> Unit,
     onOpenCollections: () -> Unit,
-    currentTheme: AppTheme,
-    onThemeChange: (AppTheme) -> Unit,
+    currentTheme: AppThemeSettings,
+    onThemeChange: (AppThemeSettings) -> Unit,
     currentLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     onLogout: () -> Unit
@@ -177,7 +183,7 @@ private fun ProfileHeader(
     var bioExpanded by remember(user.url, user.username, user.externalAcct) { mutableStateOf(false) }
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -265,7 +271,8 @@ private fun ProfileHeader(
                 Spacer(Modifier.height(14.dp))
                 OutlinedButton(
                     onClick = { Browser.open(context, it) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = CircleShape
                 ) {
                     Text(strings.openHomepage)
                 }
@@ -276,14 +283,15 @@ private fun ProfileHeader(
 
 @Composable
 private fun ProfileSettingsDialog(
-    currentTheme: AppTheme,
-    onThemeChange: (AppTheme) -> Unit,
+    currentTheme: AppThemeSettings,
+    onThemeChange: (AppThemeSettings) -> Unit,
     currentLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     onLogout: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val isDark = currentTheme.mode.isDark(isSystemInDarkTheme())
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
@@ -300,11 +308,13 @@ private fun ProfileSettingsDialog(
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(0.88f),
-            shape = RoundedCornerShape(22.dp),
+            shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)
+            ) {
                 Text(
                     text = strings.navSettings,
                     style = MaterialTheme.typography.titleMedium,
@@ -325,21 +335,47 @@ private fun ProfileSettingsDialog(
                 }
 
                 SettingDropdownRow(
+                    label = strings.themeAppearance,
+                    valueLabel = strings.themeModeLabel(currentTheme.mode)
+                ) { dismiss ->
+                    AppThemeMode.entries.forEach { mode ->
+                        DropdownMenuItem(
+                            text = { Text(strings.themeModeLabel(mode)) },
+                            onClick = {
+                                onThemeChange(currentTheme.copy(mode = mode))
+                                dismiss()
+                            }
+                        )
+                    }
+                }
+
+                SettingDropdownRow(
                     label = strings.themeColor,
-                    valueLabel = strings.themeLabel(currentTheme),
-                    valueLeading = { ColorDot(currentTheme.scheme.primary) }
+                    valueLabel = strings.themeLabel(currentTheme.color),
+                    valueLeading = { ColorDot(MaterialTheme.colorScheme.primary) }
                 ) { dismiss ->
                     AppTheme.entries.forEach { theme ->
-                        DropdownMenuItem(
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    ColorDot(theme.scheme.primary)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(strings.themeLabel(theme), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clickable {
+                                    onThemeChange(currentTheme.copy(color = theme))
+                                    dismiss()
                                 }
-                            },
-                            onClick = { onThemeChange(theme); dismiss() }
-                        )
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ColorDot(theme.scheme(isDark).primary)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = strings.themeLabel(theme),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -398,14 +434,19 @@ private fun ProfileSettingsDialog(
             title = { Text(strings.logoutTitle) },
             text = { Text(strings.logoutMessage) },
             confirmButton = {
-                TextButton(onClick = {
-                    showLogoutConfirm = false
-                    onDismiss()
-                    onLogout()
-                }) { Text(strings.logout) }
+                TextButton(
+                    shape = MaterialTheme.shapes.small,
+                    onClick = {
+                        showLogoutConfirm = false
+                        onDismiss()
+                        onLogout()
+                    }
+                ) { Text(strings.logout) }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutConfirm = false }) { Text(strings.cancel) }
+                TextButton(onClick = { showLogoutConfirm = false }, shape = MaterialTheme.shapes.small) {
+                    Text(strings.cancel)
+                }
             }
         )
     }
@@ -429,6 +470,8 @@ private fun SettingDropdownRow(
     menuContent: @Composable (dismiss: () -> Unit) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // 菜单项高 48 dp，菜单上下各有 8 dp 内边距。
+    val maxMenuHeight = minOf((LocalConfiguration.current.screenHeightDp * 0.45f).dp, (6 * 48 + 2 * 8).dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -461,7 +504,11 @@ private fun SettingDropdownRow(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.heightIn(max = maxMenuHeight)
+            ) {
                 menuContent { expanded = false }
             }
         }
@@ -518,7 +565,7 @@ private fun CollectionsEntry(onClick: () -> Unit) {
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -548,7 +595,7 @@ private fun ShelfSummary(
     val total = ShelfType.entries.sumOf { counts[it] ?: 0 }
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -560,7 +607,7 @@ private fun ShelfSummary(
             )
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(
@@ -621,20 +668,20 @@ private fun StatTile(
 ) {
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = LocalAppStrings.current.shelfLabel(type, null),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -649,7 +696,7 @@ private fun RecentSection(
 ) {
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

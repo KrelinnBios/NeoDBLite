@@ -1,6 +1,5 @@
 package com.krelinnbios.neodblite.ui.page
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,7 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -45,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -62,6 +60,7 @@ import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.LoadingBox
 import com.krelinnbios.neodblite.ui.component.MarkRow
 import com.krelinnbios.neodblite.ui.component.QuickMarkSheet
+import com.krelinnbios.neodblite.ui.component.SearchFieldSurface
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.vm.SearchViewModel
 
@@ -159,15 +158,11 @@ private fun SearchField(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var searchFocused by remember { mutableStateOf(false) }
     val strings = LocalAppStrings.current
     val label = category?.let { strings.categoryLabel(it) } ?: strings.all
 
-    Surface(
-        modifier = modifier.fillMaxWidth().height(50.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    SearchFieldSurface(modifier = modifier.height(50.dp), focused = searchFocused) {
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -269,6 +264,7 @@ private fun SearchField(
                     .weight(1f)
                     .padding(horizontal = 12.dp)
                     .focusRequester(focusRequester)
+                    .onFocusChanged { searchFocused = it.isFocused }
             )
             // 搜索图标无用（回车即搜），统一改成清空叉号；无内容时占位隐藏。
             if (query.isNotEmpty()) {

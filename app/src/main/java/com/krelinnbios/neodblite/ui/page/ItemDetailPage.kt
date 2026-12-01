@@ -1,41 +1,40 @@
 package com.krelinnbios.neodblite.ui.page
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -44,16 +43,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.data.model.Category
 import com.krelinnbios.neodblite.data.model.CommunityEntry
 import com.krelinnbios.neodblite.data.model.CommunityEntryType
@@ -62,21 +71,22 @@ import com.krelinnbios.neodblite.data.model.MarkInRequest
 import com.krelinnbios.neodblite.data.model.MarkSchema
 import com.krelinnbios.neodblite.data.model.ShelfType
 import com.krelinnbios.neodblite.data.model.Visibility
+import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.ui.UiState
-import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
-import com.krelinnbios.neodblite.ui.component.CoverImage
 import com.krelinnbios.neodblite.ui.component.AppToast
+import com.krelinnbios.neodblite.ui.component.CoverImage
 import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.LoadingBox
 import com.krelinnbios.neodblite.ui.component.MarkDraft
 import com.krelinnbios.neodblite.ui.component.MarkEditor
 import com.krelinnbios.neodblite.ui.component.RatingStars
-import com.krelinnbios.neodblite.global.App
+import com.krelinnbios.neodblite.ui.i18n.AppLanguage
+import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.vm.DetailViewModel
 import com.krelinnbios.neodblite.util.Browser
 import com.krelinnbios.neodblite.util.Format
 
-/** 外部来源站点的可读名称。 */
+/** 从外部链接 URL 识别常见来源站点名，未命中时回退域名。 */
 private fun sourceLabel(url: String): String {
     val host = url.removePrefix("https://").removePrefix("http://").substringBefore('/').lowercase()
     return when {
@@ -127,6 +137,8 @@ fun ItemDetailPage(
         }
     }
 
+    val loadedItem = (itemState as? UiState.Success)?.data
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -137,6 +149,18 @@ fun ItemDetailPage(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
+                    }
+                },
+                actions = {
+                    if (loadedItem != null) {
+                        IconButton(onClick = { showSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Tune,
+                                contentDescription = if (mark == null) strings.mark else strings.editMark,
+                                tint = if (mark != null) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+                            )
+                        }
                     }
                 }
             )
@@ -150,8 +174,8 @@ fun ItemDetailPage(
                     item = s.data,
                     mark = mark,
                     community = community,
-                    onMark = { showSheet = true },
-                    onSearchTag = onSearchTag
+                    onSearchTag = onSearchTag,
+                    onEditMark = { showSheet = true }
                 )
             }
         }
@@ -192,113 +216,202 @@ fun ItemDetailPage(
                                 ratingGrade = draft.grade.takeIf { it > 0 },
                                 tags = draft.tags,
                                 postToFediverse = draft.shareToFediverse,
-                                    createdTime = draft.createdTime
-                                ),
-                                savedMessage = strings.saved
-                            )
-                            showSheet = false
-                        },
-                        onDelete = {
-                            detailVM.deleteMark(uuid, deletedMessage = strings.markDeleted)
-                            showSheet = false
-                        }
+                                createdTime = draft.createdTime
+                            ),
+                            savedMessage = strings.saved
+                        )
+                        showSheet = false
+                    },
+                    onDelete = {
+                        detailVM.deleteMark(uuid, deletedMessage = strings.markDeleted)
+                        showSheet = false
+                    }
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailContent(
     item: ItemBrief,
     mark: MarkSchema?,
     community: UiState<List<CommunityEntry>>?,
-    onMark: () -> Unit,
-    onSearchTag: (String) -> Unit
+    onSearchTag: (String) -> Unit,
+    onEditMark: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     val context = LocalContext.current
-    val markSummary = mark?.let {
-        val cat = Category.fromApi(item.category ?: item.type)
-        val shelf = ShelfType.fromApi(it.shelfType)
-        buildString {
-            if (shelf != null) append(strings.shelfLabel(shelf, cat))
-            it.ratingGrade?.takeIf { g -> g > 0 }?.let { g -> append(" · ${strings.myRating} $g/10") }
-        }.takeIf { s -> s.isNotBlank() }
+    val sources = remember(item.externalResources) {
+        item.externalResources.orEmpty().mapNotNull { it.url }.filter { it.isNotBlank() }
     }
+    val year = remember(item) { Format.titleYear(item) }
+    val origTitle = remember(item) { Format.originalTitle(item) }
+    val metaRows = remember(item, strings) { Format.detailRows(item, strings) }
+    val tags = remember(item.tags) { item.tags.orEmpty().filter { it.isNotBlank() } }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        Row {
-            CoverImage(url = item.coverImageUrl, modifier = Modifier.width(110.dp).height(154.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.bestTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+        // 页面顺序：标题 (年份) → 原名 → 居中封面 → 信息/评分分布与我的标记/标签 → 来源 → 简介 → 社区
+        Text(
+            text = buildAnnotatedString {
+                append(item.bestTitle)
+                if (!year.isNullOrBlank()) {
+                    append(" ")
+                    withStyle(
+                        SpanStyle(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = MaterialTheme.typography.titleMedium.fontSize
+                        )
+                    ) {
+                        append("($year)")
+                    }
+                }
+            },
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (!origTitle.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = origTitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                shadowElevation = 4.dp
+            ) {
+                CoverImage(
+                    url = item.coverImageUrl,
+                    modifier = Modifier.width(156.dp).height(218.dp)
                 )
-                val subtitle = Format.subtitle(item)
-                if (subtitle.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RatingStars(rating = item.rating)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = (if (item.rating == null || item.rating <= 0.0) strings.noRating else Format.ratingText(item.rating)) +
-                            (item.ratingCount?.let { " ($it${strings.peopleCountSuffix})" } ?: ""),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!markSummary.isNullOrBlank()) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = markSummary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
             }
         }
 
         Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = onMark,
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = CircleShape
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-            Text(if (markSummary.isNullOrBlank()) strings.mark else strings.editMark)
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                if (metaRows.isNotEmpty()) {
+                    val separator = if (strings.uiLanguage == AppLanguage.EN) ": " else "："
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        metaRows.forEach { row ->
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text(
+                                    text = "${row.label}$separator",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                                )
+                                Text(
+                                    text = row.value,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    Spacer(Modifier.height(14.dp))
+                }
+
+                RatingHistogramBlock(item = item, mark = mark, onEditMark = onEditMark)
+
+                if (tags.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    Spacer(Modifier.height(14.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        tags.forEach { tag ->
+                            Surface(
+                                modifier = Modifier.clickable { onSearchTag(tag) },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        val tags = item.tags.orEmpty().filter { it.isNotBlank() }
-        if (tags.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(tags) { tag ->
-                    AssistChip(
-                        onClick = { onSearchTag(tag) },
-                        label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        if (sources.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(
+                        text = strings.sources,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        sources.forEach { url ->
+                            Surface(
+                                modifier = Modifier.clickable { Browser.open(context, url) },
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Text(
+                                    text = "${sourceLabel(url)} ↗",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
         item.brief?.takeIf { it.isNotBlank() }?.let { brief ->
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
             var briefExpanded by remember(item.uuid) { mutableStateOf(false) }
-            // 简介是否真的超过折叠行数：只有溢出（或已展开）才显示展开箭头与点击行为。
+            // 简介是否真的超过折叠行数：只有溢出（或已展开）才显示折叠箭头。
             var briefOverflowing by remember(item.uuid) { mutableStateOf(false) }
             val briefCollapsible = briefOverflowing || briefExpanded
             Row(
@@ -307,12 +420,13 @@ private fun DetailContent(
                     .then(
                         if (briefCollapsible) Modifier.clickable { briefExpanded = !briefExpanded }
                         else Modifier
-                    ),
+                    )
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = strings.intro,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
@@ -323,113 +437,242 @@ private fun DetailContent(
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
+                        contentDescription = if (briefExpanded) strings.collapse else strings.expand,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.rotate(briefArrowRotation)
                     )
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = brief,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = if (briefExpanded) Int.MAX_VALUE else 5,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { layout ->
-                    // 展开状态不会溢出，此时保持标记不变，避免箭头消失导致无法收起。
+                    // 展开状态不会溢出，此时保持标记不变，避免折叠按钮消失导致无法收起。
                     if (!briefExpanded) briefOverflowing = layout.hasVisualOverflow
-                }
+                },
+                modifier = if (briefCollapsible) Modifier.clickable { briefExpanded = !briefExpanded } else Modifier
             )
         }
 
-        val sources = item.externalResources.orEmpty().mapNotNull { it.url }.filter { it.isNotBlank() }
-        if (sources.isNotEmpty()) {
-            Spacer(Modifier.height(20.dp))
-            Text(strings.sources, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(8.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                sources.forEach { url ->
-                    AssistChip(
-                        onClick = { Browser.open(context, url) },
-                        label = { Text("↗ ${sourceLabel(url)}") }
-                    )
-                }
-            }
-        }
-
         val browserUrl = remember(item) { itemWebUrl(item) }
-
-        MyMarkCard(item = item, mark = mark, browserUrl = browserUrl)
 
         CommunitySection(community = community, browserUrl = browserUrl)
         Spacer(Modifier.height(32.dp))
     }
 }
 
-
-/** 来源与社区内容之间：展示我自己的评分与短评，排版与社区卡片一致。 */
+/** 对齐 NeoDB 官方的评分分布块：左侧展示分数与人数，右侧 5 根柱状图展示 1~5 星占比，下方可展示当前标记状态与评分。 */
 @Composable
-private fun MyMarkCard(item: ItemBrief, mark: MarkSchema?, browserUrl: String?) {
+private fun RatingHistogramBlock(
+    item: ItemBrief,
+    mark: MarkSchema?,
+    onEditMark: () -> Unit
+) {
     val strings = LocalAppStrings.current
-    val context = LocalContext.current
-    if (mark == null) return
-    val grade = mark.ratingGrade?.takeIf { it > 0 }
-    val comment = mark.commentText?.takeIf { it.isNotBlank() }
-    if (grade == null && comment == null) return
+    val hasRating = item.rating != null && item.rating > 0.0
+    val rawDist = item.ratingDistribution?.takeIf { it.size == 5 }
+    val hasDistribution = hasRating && rawDist != null && rawDist.any { it > 0 }
+    val bars = if (hasDistribution) rawDist!! else List(5) { 0 }
+    val baselineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    val barColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
 
-    val cat = Category.fromApi(item.category ?: item.type)
-    val shelf = ShelfType.fromApi(mark.shelfType)
-    Spacer(Modifier.height(20.dp))
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                browserUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                    Modifier.clickable { Browser.open(context, url) }
-                } ?: Modifier
-            ),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Column {
                 Text(
-                    text = strings.myRating,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    text = buildAnnotatedString {
+                        withStyle(
+                            SpanStyle(
+                                fontSize = MaterialTheme.typography.headlineMedium.fontSize,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            append(if (hasRating) Format.ratingText(item.rating) else "--")
+                        }
+                        if (hasRating) {
+                            withStyle(
+                                SpanStyle(
+                                    fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            ) {
+                                append(" / 10")
+                            }
+                        }
+                    }
                 )
-                if (shelf != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = strings.shelfLabel(shelf, cat),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (!hasRating) {
+                        strings.noRating
+                    } else {
+                        item.ratingCount?.let { "$it${strings.peopleCountSuffix}" } ?: strings.rating
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(Modifier.width(20.dp))
+
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp)
+                    .drawBehind {
+                        val strokeWidth = 1.dp.toPx()
+                        val y = size.height - strokeWidth / 2f
+                        val dash = 2.dp.toPx()
+                        drawLine(
+                            color = baselineColor,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = strokeWidth,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash), 0f)
+                        )
+                    }
+                    .padding(bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                bars.forEach { pct ->
+                    val clampedPct = pct.coerceIn(0, 100)
+                    if (clampedPct == 0) {
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height((42.dp * (clampedPct / 100f)).coerceAtLeast(2.dp))
+                                .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                                .background(barColor)
+                        )
+                    }
                 }
             }
-            if (grade != null) {
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RatingStars(rating = grade.toDouble())
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "$grade/10",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        }
+
+        if (mark != null) {
+            val cat = Category.fromApi(item.category ?: item.type)
+            val shelf = ShelfType.fromApi(mark.shelfType)
+            val grade = mark.ratingGrade?.takeIf { it > 0 }
+            val comment = mark.commentText?.takeIf { it.isNotBlank() }
+            val date = mark.createdTime?.takeIf { it.length >= 10 }?.substring(0, 10)
+            var commentExpanded by remember(item.uuid, comment) { mutableStateOf(false) }
+            var commentOverflowing by remember(item.uuid, comment) { mutableStateOf(false) }
+            val commentCollapsible = comment != null && (commentOverflowing || commentExpanded)
+            if (shelf != null || grade != null || comment != null) {
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                Spacer(Modifier.height(8.dp))
+                val hasHeaderRow = shelf != null || grade != null || date != null || commentCollapsible
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (hasHeaderRow) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .then(if (commentCollapsible) Modifier else Modifier.fillMaxWidth())
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .clickable(onClick = onEditMark)
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (shelf != null) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .height(24.dp)
+                                                .padding(horizontal = 10.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = strings.shelfLabel(shelf, cat),
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    lineHeight = 13.sp,
+                                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                                ),
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                maxLines = 1,
+                                                modifier = Modifier.offset(y = (-0.5).dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                if (grade != null) {
+                                    if (shelf != null) Spacer(Modifier.width(8.dp))
+                                    RatingStars(rating = grade.toDouble())
+                                }
+                                if (date != null) {
+                                    if (shelf != null || grade != null) Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = date,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            lineHeight = 12.sp,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            if (commentCollapsible) {
+                                val commentArrowRotation by animateFloatAsState(
+                                    targetValue = if (commentExpanded) 90f else 0f,
+                                    label = "commentArrowRotation"
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                                        .clip(MaterialTheme.shapes.extraSmall)
+                                        .clickable { commentExpanded = !commentExpanded }
+                                        .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = if (commentExpanded) strings.collapse else strings.expand,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.rotate(commentArrowRotation)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (comment != null) {
+                        if (hasHeaderRow) {
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        Text(
+                            text = comment,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = if (commentExpanded) Int.MAX_VALUE else 2,
+                            overflow = TextOverflow.Ellipsis,
+                            onTextLayout = { layout ->
+                                if (!commentExpanded) commentOverflowing = layout.hasVisualOverflow
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .clickable(onClick = onEditMark)
+                        )
+                    }
                 }
-            }
-            if (comment != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = comment,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
             }
         }
     }
@@ -497,9 +740,9 @@ private fun CommunityEntryCard(entry: CommunityEntry) {
                 } ?: Modifier
             ),
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceVariant
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -514,42 +757,54 @@ private fun CommunityEntryCard(entry: CommunityEntry) {
                             CommunityEntryType.REVIEW -> strings.reviews
                             CommunityEntryType.NOTE -> strings.notes
                         },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            lineHeight = 13.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
                     )
-                    val meta = listOf(entry.author, entry.action).filter { it.isNotBlank() }.joinToString(" · ")
-                    if (meta.isNotBlank()) {
+                    if (entry.author.isNotBlank()) {
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = meta,
-                            style = MaterialTheme.typography.labelSmall,
+                            text = buildString {
+                                append(entry.author)
+                                if (entry.action.isNotBlank()) append(" · ${entry.action}")
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                lineHeight = 12.sp,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                     }
+                    entry.rating?.takeIf { it > 0.0 }?.let { rating ->
+                        Spacer(Modifier.width(6.dp))
+                        RatingStars(rating = rating)
+                    }
                 }
-                entry.date?.takeIf { it.isNotBlank() }?.let {
+                entry.date?.let { date ->
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = date,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            lineHeight = 12.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                 }
             }
-            entry.rating?.takeIf { it > 0.0 }?.let {
-                Spacer(Modifier.height(6.dp))
-                RatingStars(rating = it)
-            }
             Spacer(Modifier.height(6.dp))
             Text(
                 text = entry.content,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 4,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 6,
                 overflow = TextOverflow.Ellipsis
             )
         }

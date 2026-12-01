@@ -416,6 +416,7 @@ private fun SearchResultContent(
                                     MarkRow(
                                         mark = mark,
                                         onClick = { onOpenItem(item) },
+                                        showTags = false,
                                         onLongClick = { onQuickMark(item) }
                                     )
                                 }

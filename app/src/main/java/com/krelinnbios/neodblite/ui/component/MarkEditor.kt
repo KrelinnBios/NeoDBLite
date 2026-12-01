@@ -1,20 +1,26 @@
 package com.krelinnbios.neodblite.ui.component
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,8 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,21 +42,30 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.data.model.Category
 import com.krelinnbios.neodblite.data.model.ShelfType
 import com.krelinnbios.neodblite.data.model.Tag
@@ -238,82 +251,84 @@ fun MarkEditor(
         }
     }
 
+    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.76f).dp
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp)
-            .verticalScroll(rememberScrollState())
+            .heightIn(max = maxSheetHeight)
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
     ) {
-        Text(strings.status, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(end = 4.dp)
-        ) {
-            items(ShelfType.entries) { type ->
-                FilterChip(
-                    selected = type == shelf,
-                    onClick = { shelf = type },
-                    label = { Text(strings.shelfLabel(type, category)) },
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = type == shelf,
-                        selectedBorderColor = MaterialTheme.colorScheme.primary,
-                        selectedBorderWidth = 1.dp
-                    )
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = if (grade > 0) "${strings.rating}: $grade / 10" else "${strings.rating}: ${strings.unrated}",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(Modifier.height(8.dp))
-        Slider(
-            value = grade.toFloat(),
-            onValueChange = { grade = sliderValueToGrade(it) },
-            valueRange = 0f..10f,
-            steps = 9,
+        Column(
             modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .height(32.dp)
-        )
-
-        Spacer(Modifier.height(12.dp))
-        Text(strings.visibility, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(8.dp))
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(end = 4.dp)
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
         ) {
-            items(Visibility.entries) { item ->
-                FilterChip(
-                    selected = item == visibility,
-                    onClick = { visibility = item },
-                    label = { Text(strings.visibilityLabel(item)) },
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = item == visibility,
-                        selectedBorderColor = MaterialTheme.colorScheme.primary,
-                        selectedBorderWidth = 1.dp
-                    )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val segmentMinWidth = ((maxWidth - 8.dp) / 2).coerceAtLeast(0.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SegmentedSlider(
+                    options = ShelfType.entries,
+                    selected = shelf,
+                    label = { strings.shelfLabel(it, category) },
+                    onSelect = { shelf = it },
+                    modifier = Modifier.widthIn(min = segmentMinWidth)
+                )
+                SegmentedSlider(
+                    options = Visibility.entries,
+                    selected = visibility,
+                    label = { strings.visibilityLabel(it) },
+                    onSelect = { visibility = it },
+                    modifier = Modifier.widthIn(min = segmentMinWidth)
                 )
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Slider(
+                value = grade.toFloat(),
+                onValueChange = { grade = sliderValueToGrade(it) },
+                valueRange = 0f..10f,
+                steps = 9,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(32.dp)
+            )
+            Text(
+                text = if (grade > 0) "$grade/10" else strings.unrated,
+                style = if (grade > 0) {
+                    MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                } else {
+                    MaterialTheme.typography.bodySmall
+                },
+                color = if (grade > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.width(56.dp)
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = comment,
             onValueChange = { comment = it },
             label = { Text(strings.shortCommentOptional) },
             modifier = Modifier.fillMaxWidth(),
-            minLines = 3
+            minLines = 3,
+            maxLines = 3
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         val hasTagWarning = hasInvalidMarkTagInput(tagsTextValue.text)
         OutlinedTextField(
             value = tagsTextValue,
@@ -366,7 +381,9 @@ fun MarkEditor(
 
         Spacer(Modifier.height(12.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -385,7 +402,7 @@ fun MarkEditor(
         }
 
         if (specifyDate) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             val hasDateWarning = markDateInputHasWarning(selectedDate.text)
             OutlinedTextField(
                 value = selectedDate,
@@ -403,9 +420,11 @@ fun MarkEditor(
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(if (specifyDate) 12.dp else 8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -417,21 +436,16 @@ fun MarkEditor(
             )
             Switch(checked = shareToFediverse, onCheckedChange = { shareToFediverse = it })
         }
+        }
 
-        Spacer(Modifier.height(20.dp))
-        Button(
-            enabled = !saving,
-            shape = CircleShape,
-            onClick = {
-                val createdTime = if (specifyDate) markDateToCreatedTime(formatMarkDateInput(selectedDate.text)) else null
-                if (specifyDate && (createdTime == null || markDateInputHasWarning(selectedDate.text))) {
-                    dateError = true
-                    return@Button
-                }
-                if (hasInvalidMarkTagInput(tagsTextValue.text)) {
-                    tagError = true
-                    return@Button
-                }
+        Spacer(Modifier.height(14.dp))
+        val submitSave: () -> Unit = {
+            val createdTime = if (specifyDate) markDateToCreatedTime(formatMarkDateInput(selectedDate.text)) else null
+            if (specifyDate && (createdTime == null || markDateInputHasWarning(selectedDate.text))) {
+                dateError = true
+            } else if (hasInvalidMarkTagInput(tagsTextValue.text)) {
+                tagError = true
+            } else {
                 onSave(
                     MarkDraft(
                         shelf = shelf,
@@ -443,20 +457,156 @@ fun MarkEditor(
                         createdTime = createdTime
                     )
                 )
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(strings.saveMark)
+            }
         }
         if (hasExisting) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onDelete,
-                enabled = !saving,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = CircleShape
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(strings.deleteMark)
+                OutlinedButton(
+                    onClick = onDelete,
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f),
+                    shape = CircleShape
+                ) {
+                    Text(strings.deleteMark)
+                }
+                Button(
+                    enabled = !saving,
+                    shape = CircleShape,
+                    onClick = submitSave,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(strings.saveMark)
+                }
+            }
+        } else {
+            Button(
+                enabled = !saving,
+                shape = CircleShape,
+                onClick = submitSave,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(strings.saveMark)
+            }
+        }
+    }
+}
+
+/** 紧凑滑动分段控件：点击或横向滑动均可切换选项，滑块平滑过渡到目标段。 */
+@Composable
+private fun <T> SegmentedSlider(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (options.isEmpty()) return
+    val colors = MaterialTheme.colorScheme
+    val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
+    val animatedIndex by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        label = "segmentedSliderIndex"
+    )
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val segmentBounds = remember(options) { ArrayList<IntRange>(options.size) }
+
+    Box(
+        modifier = modifier
+            .height(36.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh)
+            .padding(3.dp),
+        propagateMinConstraints = true
+    ) {
+        Layout(
+            modifier = Modifier.pointerInput(options) {
+                fun selectAt(x: Float) {
+                    val lastEnd = segmentBounds.lastOrNull()?.last ?: return
+                    val pos = x.roundToInt().coerceIn(0, lastEnd)
+                    val idx = segmentBounds.indexOfFirst { pos in it }
+                    if (idx in options.indices) currentOnSelect(options[idx])
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = { offset -> selectAt(offset.x) },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        selectAt(change.position.x)
+                    }
+                )
+            },
+            content = {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.primary)
+                )
+                options.forEach { option ->
+                    val isSelected = option == selected
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable { currentOnSelect(option) }
+                            .padding(horizontal = 5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label(option),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                lineHeight = 13.sp,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.offset(y = (-0.5).dp)
+                        )
+                    }
+                }
+            }
+        ) { measurables, constraints ->
+            val height = (if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight)
+                .coerceAtLeast(0)
+            val thumbMeasurable = measurables[0]
+            val itemMeasurables = measurables.drop(1)
+            val naturalWidths = itemMeasurables.map { it.maxIntrinsicWidth(height) }
+            val naturalTotal = naturalWidths.sum()
+            val targetTotal = maxOf(naturalTotal, constraints.minWidth)
+            val extra = (targetTotal - naturalTotal).coerceAtLeast(0)
+            val count = itemMeasurables.size.coerceAtLeast(1)
+            val baseExtra = extra / count
+            val remainder = extra % count
+            val finalWidths = naturalWidths.mapIndexed { index, w ->
+                w + baseExtra + if (index < remainder) 1 else 0
+            }
+            val itemPlaceables = itemMeasurables.mapIndexed { index, measurable ->
+                measurable.measure(Constraints.fixed(finalWidths[index].coerceAtLeast(0), height))
+            }
+            val xs = ArrayList<Int>(itemPlaceables.size)
+            segmentBounds.clear()
+            var cursor = 0
+            finalWidths.forEach { w ->
+                xs.add(cursor)
+                segmentBounds.add(cursor until (cursor + w))
+                cursor += w
+            }
+
+            val clampedIndex = animatedIndex.coerceIn(0f, (itemPlaceables.size - 1).coerceAtLeast(0).toFloat())
+            val low = clampedIndex.toInt()
+            val high = (low + 1).coerceAtMost(itemPlaceables.lastIndex)
+            val fraction = clampedIndex - low
+            val thumbX = (xs[low] + (xs[high] - xs[low]) * fraction).roundToInt()
+            val thumbWidth = (finalWidths[low] + (finalWidths[high] - finalWidths[low]) * fraction).roundToInt()
+            val thumbPlaceable = thumbMeasurable.measure(Constraints.fixed(thumbWidth.coerceAtLeast(0), height))
+
+            layout(cursor, height) {
+                thumbPlaceable.placeRelative(thumbX, 0)
+                itemPlaceables.forEachIndexed { index, placeable ->
+                    placeable.placeRelative(xs[index], 0)
+                }
             }
         }
     }

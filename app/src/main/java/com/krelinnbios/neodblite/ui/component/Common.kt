@@ -8,6 +8,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Tune
@@ -37,8 +40,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.krelinnbios.neodblite.data.model.Category
@@ -183,15 +188,16 @@ fun ItemGridCard(
 }
 
 /**
- * 书架行：封面 + 标题，然后依次是「我的评分（星）」「我写的短评」，最底为全站评分（数字/10）。
+ * 书架行：封面 + 标题，然后依次是「我的评分（星 + 日期）」「我写的短评（一行）」「我的标签（按宽度单行展示）」，最底为全站评分（数字/10）。
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun MarkRow(
     mark: MarkSchema,
     onClick: () -> Unit,
     onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    showTags: Boolean = true,
     onLongClick: (() -> Unit)? = null
 ) {
     val item = mark.item ?: return
@@ -225,40 +231,63 @@ fun MarkRow(
             )
 
             if (myGrade != null) {
+                val myDate = mark.createdTime?.takeIf { it.length >= 10 }?.substring(0, 10)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RatingStars(rating = myGrade.toDouble())
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "${strings.myRating} $myGrade/10",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    if (myDate != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = myDate,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                lineHeight = 12.sp,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
 
             if (myComment != null) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = myComment,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
-            // 有评分时，在全站评分上方显示我的评分日期。
-            val myDate = if (myGrade != null) {
-                mark.createdTime?.takeIf { it.length >= 10 }?.substring(0, 10)
-            } else null
-            if (myDate != null) {
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = myDate,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            val myTags = if (showTags) {
+                mark.tags.map { it.trim() }.filter { it.isNotBlank() }
+            } else emptyList()
+            if (myTags.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                FlowRow(
+                    maxLines = 1,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    myTags.forEach { tag ->
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(4.dp))
@@ -323,7 +352,7 @@ fun ItemRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            val subtitle = Format.subtitle(item)
+            val subtitle = Format.subtitle(item, LocalAppStrings.current.uiLanguage)
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(

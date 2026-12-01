@@ -109,6 +109,8 @@ data class AppStrings(
     val mark: String,
     val editMark: String,
     val intro: String,
+    val expand: String,
+    val collapse: String,
     val sources: String,
     val externalLink: String,
     val openInBrowser: String,
@@ -206,8 +208,37 @@ data class AppStrings(
     val unsetTarget: String,
     val targetAdded: String,
     val targetRemoved: String,
-    val targets: String
+    val targets: String,
+    val pagesSuffix: String,
+    val episodesSuffix: String,
+    val metaAuthor: String,
+    val metaTranslator: String,
+    val metaDirector: String,
+    val metaPlaywright: String,
+    val metaArtist: String,
+    val metaDeveloper: String,
+    val metaPublisher: String,
+    val metaPubHouse: String,
+    val metaCompany: String,
+    val metaHost: String,
+    val metaReleaseDate: String,
+    val metaPubDate: String,
+    val metaOpeningDate: String,
+    val metaRegion: String,
+    val metaDuration: String,
+    val metaEpisodes: String,
+    val metaPages: String,
+    val metaBinding: String,
+    val metaPlatform: String,
+    val metaGenre: String
 ) {
+    val uiLanguage: AppLanguage
+        get() = when (this) {
+            ZH_HANS -> AppLanguage.ZH_HANS
+            ZH_HANT -> AppLanguage.ZH_HANT
+            else -> AppLanguage.EN
+        }
+
     fun categoryLabel(category: Category?): String {
         val c = category ?: return ""
         return when (this) {
@@ -412,6 +443,8 @@ val ZH_HANS = AppStrings(
     mark = "标记",
     editMark = "修改标记",
     intro = "简介",
+    expand = "展开",
+    collapse = "收起",
     sources = "来源",
     externalLink = "外部链接",
     openInBrowser = "在浏览器中打开",
@@ -509,7 +542,29 @@ val ZH_HANS = AppStrings(
     unsetTarget = "取消目标",
     targetAdded = "已设为目标",
     targetRemoved = "已取消目标",
-    targets = "当前目标"
+    targets = "当前目标",
+    pagesSuffix = "页",
+    episodesSuffix = "集",
+    metaAuthor = "作者",
+    metaTranslator = "译者",
+    metaDirector = "导演",
+    metaPlaywright = "编剧",
+    metaArtist = "艺术家",
+    metaDeveloper = "开发者",
+    metaPublisher = "出版发行",
+    metaPubHouse = "出版社",
+    metaCompany = "厂牌",
+    metaHost = "主播",
+    metaReleaseDate = "发布日期",
+    metaPubDate = "发行时间",
+    metaOpeningDate = "上演日期",
+    metaRegion = "制片国家/地区",
+    metaDuration = "时长",
+    metaEpisodes = "集数",
+    metaPages = "页数",
+    metaBinding = "装帧",
+    metaPlatform = "平台",
+    metaGenre = "类型"
 )
 
 val ZH_HANT = ZH_HANS.copy(
@@ -553,6 +608,8 @@ val ZH_HANT = ZH_HANS.copy(
     mark = "標記",
     editMark = "修改標記",
     intro = "簡介",
+    expand = "展開",
+    collapse = "收起",
     sources = "來源",
     externalLink = "外部連結",
     openInBrowser = "在瀏覽器中開啟",
@@ -649,7 +706,29 @@ val ZH_HANT = ZH_HANS.copy(
     unsetTarget = "取消目標",
     targetAdded = "已設為目標",
     targetRemoved = "已取消目標",
-    targets = "當前目標"
+    targets = "當前目標",
+    pagesSuffix = "頁",
+    episodesSuffix = "集",
+    metaAuthor = "作者",
+    metaTranslator = "譯者",
+    metaDirector = "導演",
+    metaPlaywright = "編劇",
+    metaArtist = "藝術家",
+    metaDeveloper = "開發者",
+    metaPublisher = "出版發行",
+    metaPubHouse = "出版社",
+    metaCompany = "廠牌",
+    metaHost = "主播",
+    metaReleaseDate = "發布日期",
+    metaPubDate = "發行時間",
+    metaOpeningDate = "上演日期",
+    metaRegion = "製片國家/地區",
+    metaDuration = "時長",
+    metaEpisodes = "集數",
+    metaPages = "頁數",
+    metaBinding = "裝幀",
+    metaPlatform = "平臺",
+    metaGenre = "類型"
 )
 
 val EN = ZH_HANS.copy(
@@ -693,6 +772,8 @@ val EN = ZH_HANS.copy(
     mark = "Mark",
     editMark = "Edit mark",
     intro = "Overview",
+    expand = "Expand",
+    collapse = "Collapse",
     sources = "Sources",
     externalLink = "External link",
     openInBrowser = "Open in browser",
@@ -790,7 +871,29 @@ val EN = ZH_HANS.copy(
     unsetTarget = "Stop tracking",
     targetAdded = "Added to targets",
     targetRemoved = "Removed from targets",
-    targets = "Current targets"
+    targets = "Current targets",
+    pagesSuffix = "p",
+    episodesSuffix = " eps",
+    metaAuthor = "Author",
+    metaTranslator = "Translator",
+    metaDirector = "Director",
+    metaPlaywright = "Playwright",
+    metaArtist = "Artist",
+    metaDeveloper = "Developer",
+    metaPublisher = "Publisher",
+    metaPubHouse = "Publishing house",
+    metaCompany = "Label",
+    metaHost = "Host",
+    metaReleaseDate = "Release date",
+    metaPubDate = "Publication date",
+    metaOpeningDate = "Opening date",
+    metaRegion = "Origin country",
+    metaDuration = "Duration",
+    metaEpisodes = "Episodes",
+    metaPages = "Pages",
+    metaBinding = "Binding",
+    metaPlatform = "Platform",
+    metaGenre = "Genre"
 )
 
 fun appStringsFor(language: AppLanguage): AppStrings = when (AppLanguage.resolve(language)) {

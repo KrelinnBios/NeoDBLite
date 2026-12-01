@@ -57,6 +57,19 @@ data class SearchResult(
     val count: Int = 0
 )
 
+/** 通用分页条目列表（{data, pages, count}），用于只需要首页数据的轻量接口。 */
+data class PagedItems(
+    val data: List<ItemBrief> = emptyList(),
+    val pages: Int = 0,
+    val count: Int = 0
+)
+
+/** Mastodon 兼容状态，只取判断「我是否收藏」所需的字段。 */
+data class MastodonStatus(
+    val id: String? = null,
+    val favourited: Boolean = false
+)
+
 /** 书架上的一条标记，含其关联条目。 */
 data class MarkSchema(
     @SerializedName("shelf_type") val shelfType: String? = null,

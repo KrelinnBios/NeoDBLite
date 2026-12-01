@@ -35,6 +35,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -64,6 +65,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.krelinnbios.neodblite.BuildConfig
+import com.krelinnbios.neodblite.data.model.Collection
 import com.krelinnbios.neodblite.data.model.ItemBrief
 import com.krelinnbios.neodblite.data.model.NeoUser
 import com.krelinnbios.neodblite.data.model.ShelfType
@@ -80,6 +82,7 @@ import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.theme.AppTheme
 import com.krelinnbios.neodblite.ui.theme.AppThemeMode
 import com.krelinnbios.neodblite.ui.theme.AppThemeSettings
+import com.krelinnbios.neodblite.ui.vm.FeaturedCollectionTarget
 import com.krelinnbios.neodblite.ui.vm.ProfileViewModel
 import com.krelinnbios.neodblite.util.AppUpdateCheckResult
 import com.krelinnbios.neodblite.util.AppUpdateInfo
@@ -99,6 +102,7 @@ fun ProfilePage(
     onOpenItem: (ItemBrief) -> Unit,
     onOpenShelf: (ShelfType) -> Unit,
     onOpenCollections: () -> Unit,
+    onOpenCollection: (Collection) -> Unit,
     currentTheme: AppThemeSettings,
     onThemeChange: (AppThemeSettings) -> Unit,
     currentLanguage: AppLanguage,
@@ -145,6 +149,14 @@ fun ProfilePage(
                         )
                     }
                     item { CollectionsEntry(onClick = onOpenCollections) }
+                    if (s.data.targets.isNotEmpty()) {
+                        item {
+                            TargetsSection(
+                                targets = s.data.targets,
+                                onOpenCollection = onOpenCollection
+                            )
+                        }
+                    }
                     item {
                         RecentSection(
                             items = s.data.recent,
@@ -588,6 +600,69 @@ private fun CollectionsEntry(onClick: () -> Unit) {
 }
 
 @Composable
+private fun TargetsSection(
+    targets: List<FeaturedCollectionTarget>,
+    onOpenCollection: (Collection) -> Unit
+) {
+    val strings = LocalAppStrings.current
+    Surface(
+        modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                text = strings.targets,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(10.dp))
+            targets.forEachIndexed { index, target ->
+                if (index > 0) Spacer(Modifier.height(12.dp))
+                val complete = target.stats?.complete ?: 0
+                val total = target.stats?.total ?: target.collection.totalItemCount ?: 0
+                val fraction = if (total > 0) (complete.toFloat() / total).coerceIn(0f, 1f) else 0f
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenCollection(target.collection) }
+                        .padding(vertical = 2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = target.collection.bestTitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "$complete / $total",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {}
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ShelfSummary(
     counts: Map<ShelfType, Int>,
     onOpenShelf: (ShelfType) -> Unit
@@ -634,15 +709,15 @@ private fun ShelfSummary(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             val rows = listOf(
                 listOf(ShelfType.WISHLIST, ShelfType.PROGRESS),
                 listOf(ShelfType.COMPLETE, ShelfType.DROPPED)
             )
-            rows.forEach { row ->
+            rows.forEachIndexed { index, row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     row.forEach { type ->
                         StatTile(
@@ -653,7 +728,7 @@ private fun ShelfSummary(
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (index == 0) 10.dp else 8.dp))
             }
         }
     }
@@ -671,19 +746,24 @@ private fun StatTile(
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(2.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = LocalAppStrings.current.shelfLabel(type, null),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
         }
     }

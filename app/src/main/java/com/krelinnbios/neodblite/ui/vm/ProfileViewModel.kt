@@ -2,6 +2,8 @@ package com.krelinnbios.neodblite.ui.vm
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.krelinnbios.neodblite.data.model.Collection
+import com.krelinnbios.neodblite.data.model.FeaturedCollectionStats
 import com.krelinnbios.neodblite.data.model.ItemBrief
 import com.krelinnbios.neodblite.data.model.NeoUser
 import com.krelinnbios.neodblite.data.model.ShelfType
@@ -9,10 +11,18 @@ import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.global.MarkEventBus
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.friendlyMessage
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+data class FeaturedCollectionTarget(
+    val collection: Collection,
+    val stats: FeaturedCollectionStats?
+)
 
 class ProfileViewModel : ViewModel() {
     private val repo = App.container.repository
@@ -20,7 +30,8 @@ class ProfileViewModel : ViewModel() {
     data class ProfileStats(
         val counts: Map<ShelfType, Int>,
         val recent: List<ItemBrief>,
-        val bio: String?
+        val bio: String?,
+        val targets: List<FeaturedCollectionTarget> = emptyList()
     )
 
     private val _state = MutableStateFlow<UiState<ProfileStats>>(UiState.Loading)
@@ -86,7 +97,22 @@ class ProfileViewModel : ViewModel() {
                 _state.value = UiState.Error(error.friendlyMessage())
             }
         } else {
-            _state.value = UiState.Success(ProfileStats(counts, recent, bio))
+            val targets = loadTargets()
+            _state.value = UiState.Success(ProfileStats(counts, recent, bio, targets))
+        }
+    }
+
+    /** 读取当前账号设为目标的收藏单及完成统计；老实例不支持该接口时静默返回空列表。 */
+    private suspend fun loadTargets(): List<FeaturedCollectionTarget> {
+        val list = repo.featuredCollections().getOrNull()?.data.orEmpty()
+        if (list.isEmpty()) return emptyList()
+        return coroutineScope {
+            list.map { collection ->
+                async {
+                    val stats = collection.uuid?.let { repo.featuredCollectionStats(it).getOrNull() }
+                    FeaturedCollectionTarget(collection = collection, stats = stats)
+                }
+            }.awaitAll()
         }
     }
 }

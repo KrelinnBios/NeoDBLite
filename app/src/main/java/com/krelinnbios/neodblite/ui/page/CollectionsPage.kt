@@ -150,7 +150,7 @@ fun CollectionsPage(
 }
 
 @Composable
-private fun CollectionRow(collection: Collection, onClick: () -> Unit) {
+internal fun CollectionRow(collection: Collection, onClick: () -> Unit) {
     val strings = LocalAppStrings.current
     Row(
         modifier = Modifier

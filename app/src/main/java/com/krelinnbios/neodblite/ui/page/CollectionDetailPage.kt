@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.GpsNotFixed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.krelinnbios.neodblite.data.model.Collection
 import com.krelinnbios.neodblite.data.model.ItemBrief
 import com.krelinnbios.neodblite.ui.UiState
+import com.krelinnbios.neodblite.ui.component.AppToast
 import com.krelinnbios.neodblite.ui.component.CoverImage
 import com.krelinnbios.neodblite.ui.component.EmptyBox
 import com.krelinnbios.neodblite.ui.component.ErrorBox
@@ -55,8 +60,19 @@ fun CollectionDetailPage(
     val collection by detailVM.collection.collectAsState()
     val state by detailVM.state.collectAsState()
     val loadingMore by detailVM.loadingMore.collectAsState()
+    val liked by detailVM.liked.collectAsState()
+    val likePending by detailVM.likePending.collectAsState()
+    val featured by detailVM.featured.collectAsState()
+    val featurePending by detailVM.featurePending.collectAsState()
+    val toast by detailVM.toast.collectAsState()
 
     LaunchedEffect(uuid) { detailVM.loadOnce(uuid) }
+    LaunchedEffect(toast) {
+        toast?.let {
+            AppToast.show(it)
+            detailVM.consumeToast()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -74,6 +90,32 @@ fun CollectionDetailPage(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.back)
+                    }
+                },
+                actions = {
+                    if (collection != null) {
+                        IconButton(
+                            onClick = { detailVM.toggleFeatured(strings.targetAdded, strings.targetRemoved) },
+                            enabled = !featurePending
+                        ) {
+                            Icon(
+                                imageVector = if (featured) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed,
+                                contentDescription = if (featured) strings.unsetTarget else strings.setTarget,
+                                tint = if (featured) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (collection?.postId != null) {
+                        IconButton(
+                            onClick = { detailVM.toggleLike(strings.collectionLiked, strings.collectionUnliked) },
+                            enabled = !likePending
+                        ) {
+                            Icon(
+                                imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                contentDescription = if (liked) strings.unlikeCollection else strings.likeCollection,
+                                tint = if (liked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             )

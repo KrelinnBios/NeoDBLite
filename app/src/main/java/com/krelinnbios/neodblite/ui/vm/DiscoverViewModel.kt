@@ -7,16 +7,24 @@ import com.krelinnbios.neodblite.data.model.ItemBrief
 import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.friendlyMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** 首页信息流：两个全局入口在类目按钮之前。 */
+sealed interface DiscoverFeed {
+    data object TrendingNow : DiscoverFeed
+    data object ForYou : DiscoverFeed
+    data class CategoryFeed(val category: Category) : DiscoverFeed
+}
+
 class DiscoverViewModel : ViewModel() {
     private val repo = App.container.repository
 
-    private val _category = MutableStateFlow(Category.BOOK)
-    val category: StateFlow<Category> = _category.asStateFlow()
+    private val _feed = MutableStateFlow<DiscoverFeed>(DiscoverFeed.TrendingNow)
+    val feed: StateFlow<DiscoverFeed> = _feed.asStateFlow()
 
     private val _state = MutableStateFlow<UiState<List<ItemBrief>>>(UiState.Loading)
     val state: StateFlow<UiState<List<ItemBrief>>> = _state.asStateFlow()
@@ -24,34 +32,48 @@ class DiscoverViewModel : ViewModel() {
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
-        load(Category.BOOK)
+        load()
     }
 
     /** 下拉刷新：保留当前列表，仅在成功后整体替换；失败不清空已有内容。 */
     fun refresh() {
         if (_refreshing.value) return
+        val targetFeed = _feed.value
         _refreshing.value = true
         viewModelScope.launch {
-            repo.trending(_category.value)
-                .onSuccess { _state.value = UiState.Success(it) }
-                .onFailure { if (_state.value !is UiState.Success) _state.value = UiState.Error(it.friendlyMessage()) }
+            loadData(targetFeed)
+                .onSuccess { if (_feed.value == targetFeed) _state.value = UiState.Success(it) }
+                .onFailure {
+                    if (_feed.value == targetFeed && _state.value !is UiState.Success) {
+                        _state.value = UiState.Error(it.friendlyMessage())
+                    }
+                }
             _refreshing.value = false
         }
     }
 
-    fun selectCategory(category: Category) {
-        if (_category.value == category && _state.value is UiState.Success) return
-        _category.value = category
-        load(category)
+    fun selectFeed(feed: DiscoverFeed) {
+        if (_feed.value == feed && _state.value is UiState.Success) return
+        _feed.value = feed
+        load(feed)
     }
 
-    fun load(category: Category = _category.value) {
+    fun load(feed: DiscoverFeed = _feed.value) {
+        loadJob?.cancel()
         _state.value = UiState.Loading
-        viewModelScope.launch {
-            repo.trending(category)
-                .onSuccess { _state.value = UiState.Success(it) }
-                .onFailure { _state.value = UiState.Error(it.friendlyMessage()) }
+        loadJob = viewModelScope.launch {
+            loadData(feed)
+                .onSuccess { if (_feed.value == feed) _state.value = UiState.Success(it) }
+                .onFailure { if (_feed.value == feed) _state.value = UiState.Error(it.friendlyMessage()) }
         }
+    }
+
+    private suspend fun loadData(feed: DiscoverFeed): Result<List<ItemBrief>> = when (feed) {
+        DiscoverFeed.TrendingNow -> repo.trendingNow()
+        DiscoverFeed.ForYou -> repo.recommendations()
+        is DiscoverFeed.CategoryFeed -> repo.trending(feed.category)
     }
 }

@@ -11,6 +11,7 @@ data class Collection(
     @SerializedName("cover_image_url") val coverImageUrl: String? = null,
     @SerializedName("item_count") val itemCount: Int? = null,
     @SerializedName("item_count_by_category") val itemCountByCategory: Map<String, Int> = emptyMap(),
+    @SerializedName("post_id") val postId: Long? = null,
     val visibility: Int = 0,
     @SerializedName("created_time") val createdTime: String? = null
 ) {
@@ -41,4 +42,13 @@ data class PagedCollectionItems(
     val data: List<CollectionItem> = emptyList(),
     val pages: Int = 0,
     val count: Int = 0
+)
+
+/** 设为「目标」的合集在个人书架中的完成统计。 */
+data class FeaturedCollectionStats(
+    val wishlist: Int = 0,
+    val progress: Int = 0,
+    val complete: Int = 0,
+    val dropped: Int = 0,
+    val total: Int = 0
 )

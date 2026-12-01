@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.krelinnbios.neodblite.data.model.Collection
 import com.krelinnbios.neodblite.data.model.CollectionItem
 import com.krelinnbios.neodblite.global.App
+import com.krelinnbios.neodblite.global.MarkEventBus
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.friendlyMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,21 @@ class CollectionDetailViewModel : ViewModel() {
     private val _loadingMore = MutableStateFlow(false)
     val loadingMore: StateFlow<Boolean> = _loadingMore.asStateFlow()
 
+    private val _liked = MutableStateFlow(false)
+    val liked: StateFlow<Boolean> = _liked.asStateFlow()
+
+    private val _likePending = MutableStateFlow(false)
+    val likePending: StateFlow<Boolean> = _likePending.asStateFlow()
+
+    private val _featured = MutableStateFlow(false)
+    val featured: StateFlow<Boolean> = _featured.asStateFlow()
+
+    private val _featurePending = MutableStateFlow(false)
+    val featurePending: StateFlow<Boolean> = _featurePending.asStateFlow()
+
+    private val _toast = MutableStateFlow<String?>(null)
+    val toast: StateFlow<String?> = _toast.asStateFlow()
+
     private var loadedUuid: String? = null
     private var page = 1
     private var pages = 1
@@ -39,9 +55,22 @@ class CollectionDetailViewModel : ViewModel() {
     fun load(uuid: String) {
         page = 1
         accumulated.clear()
+        _collection.value = null
+        _liked.value = false
+        _featured.value = false
         _state.value = UiState.Loading
         viewModelScope.launch {
-            repo.collection(uuid).onSuccess { _collection.value = it }
+            launch {
+                repo.featuredCollectionStats(uuid).onSuccess { _featured.value = it != null }
+            }
+            repo.collection(uuid).onSuccess { collection ->
+                _collection.value = collection
+                collection.postId?.let { postId ->
+                    launch {
+                        repo.collectionLiked(postId).onSuccess { _liked.value = it }
+                    }
+                }
+            }
             repo.collectionItems(uuid, page)
                 .onSuccess {
                     pages = it.pages
@@ -50,6 +79,57 @@ class CollectionDetailViewModel : ViewModel() {
                 }
                 .onFailure { _state.value = UiState.Error(it.friendlyMessage()) }
         }
+    }
+
+    /** 收藏/取消收藏合集；先更新按钮，失败时回滚。 */
+    fun toggleLike(likedMessage: String, unlikedMessage: String) {
+        val postId = _collection.value?.postId ?: return
+        if (_likePending.value) return
+        val target = !_liked.value
+        _liked.value = target
+        _likePending.value = true
+        viewModelScope.launch {
+            val result = if (target) repo.likeCollection(postId) else repo.unlikeCollection(postId)
+            result
+                .onSuccess {
+                    _toast.value = if (target) likedMessage else unlikedMessage
+                }
+                .onFailure {
+                    _liked.value = !target
+                    _toast.value = it.friendlyMessage()
+                }
+            _likePending.value = false
+        }
+    }
+
+    /** 设为/取消当前账号的「目标」；成功后通知主页刷新目标进度模块。 */
+    fun toggleFeatured(addedMessage: String, removedMessage: String) {
+        val uuid = _collection.value?.uuid ?: loadedUuid ?: return
+        if (_featurePending.value) return
+        val target = !_featured.value
+        _featured.value = target
+        _featurePending.value = true
+        viewModelScope.launch {
+            val result = if (target) {
+                repo.setFeaturedCollection(uuid)
+            } else {
+                repo.unsetFeaturedCollection(uuid)
+            }
+            result
+                .onSuccess {
+                    MarkEventBus.markDirty()
+                    _toast.value = if (target) addedMessage else removedMessage
+                }
+                .onFailure {
+                    _featured.value = !target
+                    _toast.value = it.friendlyMessage()
+                }
+            _featurePending.value = false
+        }
+    }
+
+    fun consumeToast() {
+        _toast.value = null
     }
 
     fun loadMore() {

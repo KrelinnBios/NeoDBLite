@@ -1,12 +1,15 @@
 package com.krelinnbios.neodblite.data
 
 import com.krelinnbios.neodblite.data.model.Collection
+import com.krelinnbios.neodblite.data.model.FeaturedCollectionStats
 import com.krelinnbios.neodblite.data.model.ItemBrief
 import com.krelinnbios.neodblite.data.model.MarkInRequest
 import com.krelinnbios.neodblite.data.model.MarkSchema
+import com.krelinnbios.neodblite.data.model.MastodonStatus
 import com.krelinnbios.neodblite.data.model.NeoUser
 import com.krelinnbios.neodblite.data.model.PagedCollectionItems
 import com.krelinnbios.neodblite.data.model.PagedCollections
+import com.krelinnbios.neodblite.data.model.PagedItems
 import com.krelinnbios.neodblite.data.model.PagedMarks
 import com.krelinnbios.neodblite.data.model.PagedTagItems
 import com.krelinnbios.neodblite.data.model.PagedTags
@@ -41,6 +44,21 @@ interface NeoDBApi {
     /** 趋势榜。cat 为路径段（book/movie/tv/music/game/podcast/performance）。 */
     @GET("api/trending/{cat}/")
     suspend fun trending(@Path("cat") cat: String): List<ItemBrief>
+
+    /** 当前账号的个性化推荐（发现页「为你推荐」）。 */
+    @GET("api/me/recommendations")
+    suspend fun recommendations(
+        @Query("limit") limit: Int,
+        @Query("source") source: String? = null
+    ): Response<PagedItems>
+
+    /** 首页「精选合集」：站点按最近更新轮换的公开合集。 */
+    @GET("api/trending/collection/")
+    suspend fun trendingCollections(): List<Collection>
+
+    /** 首页「联邦宇宙原创」：有认证创作者的播客（发现页 original_episodes 的数据源）。 */
+    @GET("api/trending/podcast/verified/")
+    suspend fun verifiedPodcasts(): PagedItems
 
     /** 用条目自带的 api_url（相对 baseUrl）拉取详情，避免各类目路径差异。 */
     @GET
@@ -85,6 +103,28 @@ interface NeoDBApi {
 
     @GET("api/collection/{uuid}")
     suspend fun collection(@Path("uuid") uuid: String): Collection
+
+    @GET("api/me/collection/featured/")
+    suspend fun featuredCollections(@Query("page") page: Int): PagedCollections
+
+    @GET("api/me/collection/featured/{uuid}/stats")
+    suspend fun featuredCollectionStats(@Path("uuid") uuid: String): Response<FeaturedCollectionStats>
+
+    @POST("api/me/collection/featured/{uuid}")
+    suspend fun setFeaturedCollection(@Path("uuid") uuid: String): Response<ResponseBody>
+
+    @DELETE("api/me/collection/featured/{uuid}")
+    suspend fun unsetFeaturedCollection(@Path("uuid") uuid: String): Response<ResponseBody>
+
+    /** 合集对应 Fediverse 帖子的收藏状态（Mastodon 兼容接口）。 */
+    @GET("api/v1/statuses/{id}")
+    suspend fun status(@Path("id") id: Long): MastodonStatus
+
+    @POST("api/v1/statuses/{id}/favourite")
+    suspend fun favouriteStatus(@Path("id") id: Long): Response<ResponseBody>
+
+    @POST("api/v1/statuses/{id}/unfavourite")
+    suspend fun unfavouriteStatus(@Path("id") id: Long): Response<ResponseBody>
 
     @GET("api/collection/{uuid}/item/")
     suspend fun collectionItems(

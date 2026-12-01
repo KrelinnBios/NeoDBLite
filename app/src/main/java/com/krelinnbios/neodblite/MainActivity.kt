@@ -55,8 +55,10 @@ import com.krelinnbios.neodblite.ui.i18n.appStringsFor
 import com.krelinnbios.neodblite.ui.page.CollectionDetailPage
 import com.krelinnbios.neodblite.ui.page.CollectionsPage
 import com.krelinnbios.neodblite.ui.page.DiscoverPage
+import com.krelinnbios.neodblite.ui.page.FeaturedCollectionsPage
 import com.krelinnbios.neodblite.ui.page.ItemDetailPage
 import com.krelinnbios.neodblite.ui.page.LoginPage
+import com.krelinnbios.neodblite.ui.page.OriginalPodcastsPage
 import com.krelinnbios.neodblite.ui.page.ProfilePage
 import com.krelinnbios.neodblite.ui.page.SearchPage
 import com.krelinnbios.neodblite.ui.page.ShelfPage
@@ -69,6 +71,8 @@ import com.krelinnbios.neodblite.ui.vm.CollectionDetailViewModel
 import com.krelinnbios.neodblite.ui.vm.CollectionsViewModel
 import com.krelinnbios.neodblite.ui.vm.DetailViewModel
 import com.krelinnbios.neodblite.ui.vm.DiscoverViewModel
+import com.krelinnbios.neodblite.ui.vm.FeaturedCollectionsViewModel
+import com.krelinnbios.neodblite.ui.vm.OriginalPodcastsViewModel
 import com.krelinnbios.neodblite.ui.vm.ProfileViewModel
 import com.krelinnbios.neodblite.ui.vm.SearchViewModel
 import com.krelinnbios.neodblite.ui.vm.ShelfViewModel
@@ -285,6 +289,27 @@ private fun MainScaffold(
                     discoverVM = discoverVM,
                     // 打开的是新的搜索界面，先清掉上次残留的关键词和结果；从详情返回不经过这里。
                     onOpenSearch = { searchVM.resetForNewScreen(); navController.navigate("search") },
+                    onOpenItem = openItem,
+                    onOpenFeaturedCollections = { navController.navigate("featuredCollections") },
+                    onOpenOriginalPodcasts = { navController.navigate("originalPodcasts") }
+                )
+            }
+            composable("featuredCollections") {
+                val featuredVM: FeaturedCollectionsViewModel = viewModel()
+                FeaturedCollectionsPage(
+                    listVM = featuredVM,
+                    onBack = { navController.popBackStack() },
+                    onOpenCollection = { c ->
+                        c.uuid?.let { navController.navigate("collectionDetail?uuid=$it") }
+                    },
+                    onOpenMyCollections = { navController.navigate("collections") }
+                )
+            }
+            composable("originalPodcasts") {
+                val podcastsVM: OriginalPodcastsViewModel = viewModel()
+                OriginalPodcastsPage(
+                    listVM = podcastsVM,
+                    onBack = { navController.popBackStack() },
                     onOpenItem = openItem
                 )
             }
@@ -305,6 +330,9 @@ private fun MainScaffold(
                     onOpenItem = openItem,
                     onOpenShelf = openShelf,
                     onOpenCollections = { navController.navigate("collections") },
+                    onOpenCollection = { c ->
+                        c.uuid?.let { navController.navigate("collectionDetail?uuid=$it") }
+                    },
                     currentTheme = currentTheme,
                     onThemeChange = onThemeChange,
                     currentLanguage = currentLanguage,

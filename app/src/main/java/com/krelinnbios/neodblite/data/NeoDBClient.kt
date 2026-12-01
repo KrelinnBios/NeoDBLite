@@ -21,6 +21,8 @@ class NeoDBClient(private val authStore: AuthStore) {
     @Volatile
     private var currentHost: String = authStore.cachedHost
 
+    val host: String get() = currentHost
+
     val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .dispatcher(
             Dispatcher().apply {

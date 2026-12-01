@@ -192,8 +192,21 @@ data class AppStrings(
     val noBio: String,
     val specifyMarkDate: String,
     val markDate: String,
-    val invalidMarkDate: String
-    , val invalidTagInput: String
+    val invalidMarkDate: String,
+    val invalidTagInput: String,
+    val featuredCollections: String,
+    val originalPodcasts: String,
+    val trendingNow: String,
+    val forYou: String,
+    val likeCollection: String,
+    val unlikeCollection: String,
+    val collectionLiked: String,
+    val collectionUnliked: String,
+    val setTarget: String,
+    val unsetTarget: String,
+    val targetAdded: String,
+    val targetRemoved: String,
+    val targets: String
 ) {
     fun categoryLabel(category: Category?): String {
         val c = category ?: return ""
@@ -482,8 +495,21 @@ val ZH_HANS = AppStrings(
     noBio = "暂无简介",
     specifyMarkDate = "指定标记日期",
     markDate = "标记日期",
-    invalidMarkDate = "请输入有效日期"
-    , invalidTagInput = "标签不能包含逗号、中文逗号或顿号"
+    invalidMarkDate = "请输入有效日期",
+    invalidTagInput = "标签不能包含逗号、中文逗号或顿号",
+    featuredCollections = "收藏单",
+    originalPodcasts = "原创播客",
+    trendingNow = "当前热门",
+    forYou = "为你推荐",
+    likeCollection = "收藏",
+    unlikeCollection = "取消收藏",
+    collectionLiked = "已收藏",
+    collectionUnliked = "已取消收藏",
+    setTarget = "设为目标",
+    unsetTarget = "取消目标",
+    targetAdded = "已设为目标",
+    targetRemoved = "已取消目标",
+    targets = "当前目标"
 )
 
 val ZH_HANT = ZH_HANS.copy(
@@ -609,8 +635,21 @@ val ZH_HANT = ZH_HANS.copy(
     noBio = "暫無簡介",
     specifyMarkDate = "指定標記日期",
     markDate = "標記日期",
-    invalidMarkDate = "請輸入有效日期"
-    , invalidTagInput = "標籤不能包含逗號、中文逗號或頓號"
+    invalidMarkDate = "請輸入有效日期",
+    invalidTagInput = "標籤不能包含逗號、中文逗號或頓號",
+    featuredCollections = "收藏單",
+    originalPodcasts = "原創播客",
+    trendingNow = "當前熱門",
+    forYou = "為你推薦",
+    likeCollection = "收藏",
+    unlikeCollection = "取消收藏",
+    collectionLiked = "已收藏",
+    collectionUnliked = "已取消收藏",
+    setTarget = "設為目標",
+    unsetTarget = "取消目標",
+    targetAdded = "已設為目標",
+    targetRemoved = "已取消目標",
+    targets = "當前目標"
 )
 
 val EN = ZH_HANS.copy(
@@ -737,8 +776,21 @@ val EN = ZH_HANS.copy(
     noBio = "No bio yet",
     specifyMarkDate = "Specify mark date",
     markDate = "Mark date",
-    invalidMarkDate = "Enter a valid date"
-    , invalidTagInput = "Tags cannot contain commas or ideographic commas"
+    invalidMarkDate = "Enter a valid date",
+    invalidTagInput = "Tags cannot contain commas or ideographic commas",
+    featuredCollections = "Featured collections",
+    originalPodcasts = "Fediverse originals",
+    trendingNow = "Trending now",
+    forYou = "For you",
+    likeCollection = "Like collection",
+    unlikeCollection = "Unlike collection",
+    collectionLiked = "Added to liked collections",
+    collectionUnliked = "Removed from liked collections",
+    setTarget = "Set as target",
+    unsetTarget = "Stop tracking",
+    targetAdded = "Added to targets",
+    targetRemoved = "Removed from targets",
+    targets = "Current targets"
 )
 
 fun appStringsFor(language: AppLanguage): AppStrings = when (AppLanguage.resolve(language)) {

@@ -49,6 +49,14 @@ jobs:
           # 有了密钥才能把 Gradle 配置缓存跨 run 持久化（缓存里含敏感信息，必须加密存储）。
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
+      # Maven Central 对共享的 GitHub 出口 IP 有 429 限流，直接下载会在发版构建里失败。
+      # 把下载改走 Google 的 Maven Central 镜像，脚本只放进 runner 的 Gradle 用户目录，本地不受影响。
+      - name: Route Maven Central through its mirror
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp .github/gradle/maven-central-mirror.init.gradle \
+            "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 

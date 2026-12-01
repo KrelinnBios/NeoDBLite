@@ -13,3 +13,4 @@
 - Release 最终附件名为 `NeoDB-Lite.apk`。
 - `ci.yml` 和 `build-apk.yml` 通过 `FORCE_JAVASCRIPT_ACTIONS_TO_NODE24` 使用 Node 24；普通维护中不要删除或降级该兼容约束。
 - 当前工作流使用的 Action 版本以文件本身为准，不在普通维护任务中主动升级或降级。
+- `ci.yml` 和 `build-apk.yml` 在运行 Gradle 前把 `.github/gradle/maven-central-mirror.init.gradle` 复制到 runner 的 `$GRADLE_USER_HOME/init.d/`：Maven Central 会对共享的 GitHub 出口 IP 返回 429，下载因此改走 Google 的 Maven Central 镜像，镜像尚未同步的版本再回退官方源。该脚本只作用于 CI，本地构建不加载。

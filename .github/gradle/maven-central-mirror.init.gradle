@@ -1,0 +1,35 @@
+// Maven Central 会对 GitHub Actions 的共享出口 IP 返回 429（Maven Central 的消费限流），
+// 表现为 assembleRelease 解析 lint 工具依赖时直接失败，和代码、签名都无关。
+//
+// 这个 init 脚本只由 ci.yml / build-apk.yml 复制到 runner 的 $GRADLE_USER_HOME/init.d/，
+// 本地构建不会加载：把 Maven Central 的下载优先改走 Google 的 Maven Central 镜像，
+// 镜像还没同步到的新版本仍按原顺序回退到 Maven Central。
+// 镜像说明：https://docs.cloud.google.com/docs/buildpacks/java#hosted_maven_central_mirror
+
+def centralUrl = ~/^https:\/\/(repo\.maven\.apache\.org|repo1\.maven\.org)\/maven2\/?$/
+def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+def fallbackName = "mavenCentralFallback"
+
+def preferMirror = { repositories ->
+    if (repositories.findByName(fallbackName) != null) {
+        return
+    }
+    def rewritten = false
+    repositories.each { repository ->
+        if (repository instanceof MavenArtifactRepository && repository.url.toString() =~ centralUrl) {
+            repository.url = mirrorUrl
+            rewritten = true
+        }
+    }
+    if (rewritten) {
+        repositories.maven { fallback ->
+            fallback.name = fallbackName
+            fallback.url = "https://repo.maven.apache.org/maven2/"
+        }
+    }
+}
+
+settingsEvaluated { settings ->
+    preferMirror(settings.pluginManagement.repositories)
+    preferMirror(settings.dependencyResolutionManagement.repositories)
+}

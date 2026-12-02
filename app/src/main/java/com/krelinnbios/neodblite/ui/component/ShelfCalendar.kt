@@ -193,7 +193,7 @@ fun ShelfCalendar(
                                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                                 }
                             }
-                            Spacer(Modifier.height(2.dp))
+                            Spacer(Modifier.height(8.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 markedMonths.chunked(columns).forEachIndexed { rowIndex, rowMonths ->
                                     key(pickYear, rowIndex) {

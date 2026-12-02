@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
@@ -150,10 +149,16 @@ fun ShelfCalendar(
                     }.toDp()
                 }
                 val screenLimit = (LocalConfiguration.current.screenWidthDp.dp - 32.dp).coerceAtLeast(48.dp)
+                // 与主日历一样使用对称的容器内边距和等宽网格，不做位置补偿。
+                val pickerInset = 8.dp // 与 DropdownMenu 默认上下内边距一致
+                val pickerSpacing = 6.dp
                 val cellWidth = maxOf(40.dp, monthWidth + 16.dp)
                 val columns = (minOf(4, markedMonths.size.coerceAtLeast(1)) downTo 1)
-                    .firstOrNull { cellWidth * it + 6.dp * (it - 1) + 24.dp <= screenLimit } ?: 1
-                val pickerWidth = maxOf(cellWidth * columns + 6.dp * (columns - 1) + 24.dp, yearWidth + 128.dp)
+                    .firstOrNull { cellWidth * it + pickerSpacing * (it - 1) + pickerInset * 2 <= screenLimit } ?: 1
+                val pickerWidth = maxOf(
+                    cellWidth * columns + pickerSpacing * (columns - 1) + pickerInset * 2,
+                    yearWidth + 96.dp + pickerInset * 2
+                )
                     .coerceAtMost(screenLimit)
                 val anchorWidth = minOf(pickerWidth, maxWidth)
                 Box(modifier = Modifier.width(anchorWidth).height(1.dp)) {
@@ -164,19 +169,11 @@ fun ShelfCalendar(
                         offset = DpOffset((anchorWidth - pickerWidth) / 2, 10.dp)
                     ) {
                         Column(
-                            modifier = Modifier.width(pickerWidth).padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = pickerInset)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
-                                    // DropdownMenu supplies 8 dp top padding; reduce the header inset to 6 dp.
-                                    val adjustment = 2.dp.roundToPx()
-                                    val placeable = measurable.measure(constraints)
-                                    layout(placeable.width, (placeable.height - adjustment).coerceAtLeast(constraints.minHeight)) {
-                                        placeable.placeRelative(0, -adjustment)
-                                    }
-                                },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 val pickYearIndex = yearsWithData.indexOf(pickYear)
                                 val previousYear = yearsWithData.getOrNull(pickYearIndex - 1)
@@ -191,7 +188,9 @@ fun ShelfCalendar(
                                 Text(
                                     text = pickYear.toString(),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = colors.onSurface
+                                    color = colors.onSurface,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
                                     modifier = Modifier.height(36.dp),
@@ -201,13 +200,13 @@ fun ShelfCalendar(
                                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                                 }
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Spacer(Modifier.height(pickerSpacing))
+                            Column(verticalArrangement = Arrangement.spacedBy(pickerSpacing)) {
                                 markedMonths.chunked(columns).forEachIndexed { rowIndex, rowMonths ->
                                     key(pickYear, rowIndex) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(pickerSpacing)
                                         ) {
                                             rowMonths.forEach { month ->
                                                 val isSelected = ym == month

@@ -1043,7 +1043,7 @@ private fun CommunityEntryCard(entry: CommunityEntry) {
                 text = entry.content,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 6,
+                maxLines = 5,
                 overflow = TextOverflow.Ellipsis
             )
         }

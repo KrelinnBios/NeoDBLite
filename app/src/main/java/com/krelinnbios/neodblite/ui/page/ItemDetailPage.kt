@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.data.model.Category
@@ -317,7 +318,15 @@ private fun DetailContent(
             shape = MaterialTheme.shapes.small,
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            val markTouchPadding = 6.dp
+            val hasMarkSection = mark != null && (
+                ShelfType.fromApi(mark.shelfType) != null ||
+                    mark.ratingGrade?.takeIf { it > 0 } != null ||
+                    !mark.commentText.isNullOrBlank()
+                )
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Spacer(Modifier.height(16.dp))
                 if (metaRows.isNotEmpty()) {
                     val separator = if (strings.uiLanguage == AppLanguage.EN) ": " else "："
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -337,15 +346,27 @@ private fun DetailContent(
                         }
                     }
                     Spacer(Modifier.height(14.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    HorizontalDivider(color = dividerColor)
                     Spacer(Modifier.height(14.dp))
                 }
 
-                RatingHistogramBlock(item = item, mark = mark, onEditMark = onEditMark)
+                RatingHistogramBlock(item = item)
+
+                if (hasMarkSection && mark != null) {
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = dividerColor)
+                    Spacer(Modifier.height(14.dp - markTouchPadding))
+                    MyMarkBlock(
+                        item = item,
+                        mark = mark,
+                        touchPadding = markTouchPadding,
+                        onEditMark = onEditMark
+                    )
+                }
 
                 if (tags.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    Spacer(Modifier.height(if (hasMarkSection) 14.dp - markTouchPadding else 14.dp))
+                    HorizontalDivider(color = dividerColor)
                     Spacer(Modifier.height(14.dp))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -370,6 +391,7 @@ private fun DetailContent(
                         }
                     }
                 }
+                Spacer(Modifier.height(if (hasMarkSection && tags.isEmpty()) 16.dp - markTouchPadding else 16.dp))
             }
         }
 
@@ -469,13 +491,9 @@ private fun DetailContent(
     }
 }
 
-/** 对齐 NeoDB 官方的评分分布块：左侧展示分数与人数，右侧 5 根柱状图展示 1~5 星占比，下方可展示当前标记状态与评分。 */
+/** 对齐 NeoDB 官方的评分分布块：左侧展示分数与人数，右侧 5 根柱状图展示 1~5 星占比。 */
 @Composable
-private fun RatingHistogramBlock(
-    item: ItemBrief,
-    mark: MarkSchema?,
-    onEditMark: () -> Unit
-) {
+private fun RatingHistogramBlock(item: ItemBrief) {
     val strings = LocalAppStrings.current
     val hasRating = item.rating != null && item.rating > 0.0
     val rawDist = item.ratingDistribution?.takeIf { it.size == 5 }
@@ -484,201 +502,245 @@ private fun RatingHistogramBlock(
     val baselineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     val barColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Column {
-                Text(
-                    text = buildAnnotatedString {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Column {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        SpanStyle(
+                            fontSize = MaterialTheme.typography.headlineMedium.fontSize,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
+                        append(if (hasRating) Format.ratingText(item.rating) else "--")
+                    }
+                    if (hasRating) {
                         withStyle(
                             SpanStyle(
-                                fontSize = MaterialTheme.typography.headlineMedium.fontSize,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                fontSize = MaterialTheme.typography.bodySmall.fontSize,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         ) {
-                            append(if (hasRating) Format.ratingText(item.rating) else "--")
-                        }
-                        if (hasRating) {
-                            withStyle(
-                                SpanStyle(
-                                    fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            ) {
-                                append(" / 10")
-                            }
+                            append(" / 10")
                         }
                     }
-                )
-                Spacer(Modifier.height(2.dp))
+                }
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (!hasRating) {
+                    strings.noRating
+                } else {
+                    item.ratingCount?.let { "$it${strings.peopleCountSuffix}" } ?: strings.rating
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(Modifier.width(20.dp))
+
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp)
+                .drawBehind {
+                    val strokeWidth = 1.dp.toPx()
+                    val y = size.height - strokeWidth / 2f
+                    val dash = 2.dp.toPx()
+                    drawLine(
+                        color = baselineColor,
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = strokeWidth,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash), 0f)
+                    )
+                }
+                .padding(bottom = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            bars.forEach { pct ->
+                val clampedPct = pct.coerceIn(0, 100)
+                if (clampedPct == 0) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height((42.dp * (clampedPct / 100f)).coerceAtLeast(2.dp))
+                            .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
+                            .background(barColor)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 展示当前账号对条目的标记状态、评分、日期及短评，点击可编辑标记，超长短评支持展开收起。 */
+@Composable
+private fun MyMarkBlock(
+    item: ItemBrief,
+    mark: MarkSchema,
+    touchPadding: Dp,
+    onEditMark: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    val cat = Category.fromApi(item.category ?: item.type)
+    val shelf = ShelfType.fromApi(mark.shelfType)
+    val grade = mark.ratingGrade?.takeIf { it > 0 }
+    val comment = mark.commentText?.takeIf { it.isNotBlank() }
+    val date = mark.createdTime?.takeIf { it.length >= 10 }?.substring(0, 10)
+    var commentExpanded by remember(item.uuid, comment) { mutableStateOf(false) }
+    var commentOverflowing by remember(item.uuid, comment) { mutableStateOf(false) }
+    val commentCollapsible = comment != null && (commentOverflowing || commentExpanded)
+    val hasHeaderInfo = shelf != null || grade != null || date != null
+
+    if (!commentCollapsible) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.extraSmall)
+                .clickable(onClick = onEditMark)
+                .padding(vertical = touchPadding)
+        ) {
+            if (hasHeaderInfo) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MarkHeaderContent(cat = cat, shelf = shelf, grade = grade, date = date)
+                }
+            }
+            if (comment != null) {
+                if (hasHeaderInfo) {
+                    Spacer(Modifier.height(8.dp))
+                }
                 Text(
-                    text = if (!hasRating) {
-                        strings.noRating
-                    } else {
-                        item.ratingCount?.let { "$it${strings.peopleCountSuffix}" } ?: strings.rating
+                    text = comment,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (commentExpanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layout ->
+                        if (!commentExpanded) commentOverflowing = layout.hasVisualOverflow
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-
-            Spacer(Modifier.width(20.dp))
-
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .drawBehind {
-                        val strokeWidth = 1.dp.toPx()
-                        val y = size.height - strokeWidth / 2f
-                        val dash = 2.dp.toPx()
-                        drawLine(
-                            color = baselineColor,
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = strokeWidth,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash), 0f)
-                        )
-                    }
-                    .padding(bottom = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.Bottom
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                bars.forEach { pct ->
-                    val clampedPct = pct.coerceIn(0, 100)
-                    if (clampedPct == 0) {
-                        Spacer(Modifier.weight(1f))
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height((42.dp * (clampedPct / 100f)).coerceAtLeast(2.dp))
-                                .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
-                                .background(barColor)
-                        )
+                if (hasHeaderInfo) {
+                    Row(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .clickable(onClick = onEditMark)
+                            .padding(vertical = touchPadding),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MarkHeaderContent(cat = cat, shelf = shelf, grade = grade, date = date)
                     }
                 }
+                val commentArrowRotation by animateFloatAsState(
+                    targetValue = if (commentExpanded) 90f else 0f,
+                    label = "commentArrowRotation"
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 24.dp + touchPadding * 2)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .clickable { commentExpanded = !commentExpanded }
+                        .padding(start = 12.dp, top = touchPadding, bottom = touchPadding),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = if (commentExpanded) strings.collapse else strings.expand,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.rotate(commentArrowRotation)
+                    )
+                }
+            }
+            Spacer(Modifier.height((8.dp - touchPadding).coerceAtLeast(0.dp)))
+            if (comment != null) {
+                Text(
+                    text = comment,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = if (commentExpanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { layout ->
+                        if (!commentExpanded) commentOverflowing = layout.hasVisualOverflow
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .clickable(onClick = onEditMark)
+                        .padding(bottom = touchPadding)
+                )
             }
         }
+    }
+}
 
-        if (mark != null) {
-            val cat = Category.fromApi(item.category ?: item.type)
-            val shelf = ShelfType.fromApi(mark.shelfType)
-            val grade = mark.ratingGrade?.takeIf { it > 0 }
-            val comment = mark.commentText?.takeIf { it.isNotBlank() }
-            val date = mark.createdTime?.takeIf { it.length >= 10 }?.substring(0, 10)
-            var commentExpanded by remember(item.uuid, comment) { mutableStateOf(false) }
-            var commentOverflowing by remember(item.uuid, comment) { mutableStateOf(false) }
-            val commentCollapsible = comment != null && (commentOverflowing || commentExpanded)
-            if (shelf != null || grade != null || comment != null) {
-                Spacer(Modifier.height(14.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                Spacer(Modifier.height(8.dp))
-                val hasHeaderRow = shelf != null || grade != null || date != null || commentCollapsible
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (hasHeaderRow) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .then(if (commentCollapsible) Modifier else Modifier.fillMaxWidth())
-                                    .clip(MaterialTheme.shapes.extraSmall)
-                                    .clickable(onClick = onEditMark)
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (shelf != null) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primaryContainer
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .height(24.dp)
-                                                .padding(horizontal = 10.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = strings.shelfLabel(shelf, cat),
-                                                style = MaterialTheme.typography.labelMedium.copy(
-                                                    lineHeight = 13.sp,
-                                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                                ),
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                maxLines = 1,
-                                                modifier = Modifier.offset(y = (-0.5).dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                if (grade != null) {
-                                    if (shelf != null) Spacer(Modifier.width(8.dp))
-                                    RatingStars(rating = grade.toDouble())
-                                }
-                                if (date != null) {
-                                    if (shelf != null || grade != null) Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = date,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            lineHeight = 12.sp,
-                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                            if (commentCollapsible) {
-                                val commentArrowRotation by animateFloatAsState(
-                                    targetValue = if (commentExpanded) 90f else 0f,
-                                    label = "commentArrowRotation"
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
-                                        .clip(MaterialTheme.shapes.extraSmall)
-                                        .clickable { commentExpanded = !commentExpanded }
-                                        .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-                                    contentAlignment = Alignment.CenterEnd
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = if (commentExpanded) strings.collapse else strings.expand,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.rotate(commentArrowRotation)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    if (comment != null) {
-                        if (hasHeaderRow) {
-                            Spacer(Modifier.height(4.dp))
-                        }
-                        Text(
-                            text = comment,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = if (commentExpanded) Int.MAX_VALUE else 2,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout ->
-                                if (!commentExpanded) commentOverflowing = layout.hasVisualOverflow
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .clickable(onClick = onEditMark)
-                        )
-                    }
-                }
+@Composable
+private fun MarkHeaderContent(
+    cat: Category?,
+    shelf: ShelfType?,
+    grade: Int?,
+    date: String?
+) {
+    val strings = LocalAppStrings.current
+    if (shelf != null) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Box(
+                modifier = Modifier
+                    .height(24.dp)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = strings.shelfLabel(shelf, cat),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        lineHeight = 13.sp,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    modifier = Modifier.offset(y = (-0.5).dp)
+                )
             }
         }
+    }
+    if (grade != null) {
+        if (shelf != null) Spacer(Modifier.width(8.dp))
+        RatingStars(rating = grade.toDouble())
+    }
+    if (date != null) {
+        if (shelf != null || grade != null) Spacer(Modifier.width(8.dp))
+        Text(
+            text = date,
+            style = MaterialTheme.typography.labelSmall.copy(
+                lineHeight = 12.sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
@@ -712,15 +774,17 @@ private fun CommunitySection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                entries.forEach { entry ->
+                entries.forEachIndexed { index, entry ->
                     CommunityEntryCard(entry = entry)
-                    Spacer(Modifier.height(8.dp))
+                    if (index < entries.lastIndex) {
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
         }
     }
     if (!browserUrl.isNullOrBlank()) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = { Browser.open(context, browserUrl) },
             modifier = Modifier.fillMaxWidth(),

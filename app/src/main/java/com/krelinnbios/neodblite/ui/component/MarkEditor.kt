@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +63,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -577,8 +577,12 @@ private val segmentContainerPadding = 3.dp
 
 @Composable
 private fun segmentLabelStyle() = MaterialTheme.typography.labelMedium.copy(
-    lineHeight = 13.sp,
-    platformStyle = PlatformTextStyle(includeFontPadding = false)
+    // Keep the normal label line height; distribute leading symmetrically.
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = LineHeightStyle.Trim.None
+    )
 )
 
 /** 紧凑滑动分段控件：点击或横向滑动均可切换选项，滑块平滑过渡到目标段。 */
@@ -647,9 +651,7 @@ private fun <T> SegmentedSlider(
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            // 单行字形的视觉中心偏上，略微下移以对齐胶囊中心。
-                            modifier = Modifier.offset(y = 1.5.dp)
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

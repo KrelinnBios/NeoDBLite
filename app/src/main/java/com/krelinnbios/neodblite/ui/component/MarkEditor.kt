@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -57,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -277,50 +276,69 @@ fun MarkEditor(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
         ) {
-        if (strings.uiLanguage == AppLanguage.EN) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(moduleSpacing)
-            ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val groupSpacing = 8.dp
+            val textMeasurer = rememberTextMeasurer()
+            val labelStyle = segmentLabelStyle()
+            val density = LocalDensity.current
+            fun naturalGroupWidth(labels: List<String>): Int = with(density) {
+                labels.sumOf { label ->
+                    textMeasurer.measure(
+                        text = AnnotatedString(label),
+                        style = labelStyle,
+                        maxLines = 1,
+                        softWrap = false
+                    ).size.width + 2 * segmentItemPadding.roundToPx()
+                } + 2 * segmentContainerPadding.roundToPx()
+            }
+            val shelfWidth = naturalGroupWidth(ShelfType.entries.map { strings.shelfLabel(it, category) })
+            val visibilityWidth = naturalGroupWidth(Visibility.entries.map { strings.visibilityLabel(it) })
+            val availableWidth = with(density) {
+                (maxWidth.roundToPx() - groupSpacing.roundToPx()).coerceAtLeast(0)
+            }
+            val stackGroups = strings.uiLanguage == AppLanguage.EN ||
+                shelfWidth + visibilityWidth > availableWidth
+
+            val shelfControl: @Composable (Modifier) -> Unit = { modifier ->
                 SegmentedSlider(
                     options = ShelfType.entries,
                     selected = shelf,
                     label = { strings.shelfLabel(it, category) },
                     onSelect = { shelf = it },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = modifier
                 )
+            }
+            val visibilityControl: @Composable (Modifier) -> Unit = { modifier ->
                 SegmentedSlider(
                     options = Visibility.entries,
                     selected = visibility,
                     label = { strings.visibilityLabel(it) },
                     onSelect = { visibility = it },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = modifier
                 )
             }
-        } else {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val segmentMinWidth = ((maxWidth - moduleSpacing) / 2).coerceAtLeast(0.dp)
+
+            if (stackGroups) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(moduleSpacing)
+                ) {
+                    shelfControl(Modifier.fillMaxWidth())
+                    visibilityControl(Modifier.fillMaxWidth())
+                }
+            } else {
+                val widths = distributeSegmentWidths(
+                    naturalWidths = listOf(shelfWidth, visibilityWidth),
+                    minWidth = availableWidth,
+                    maxWidth = availableWidth
+                )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(moduleSpacing),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(groupSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SegmentedSlider(
-                        options = ShelfType.entries,
-                        selected = shelf,
-                        label = { strings.shelfLabel(it, category) },
-                        onSelect = { shelf = it },
-                        modifier = Modifier.widthIn(min = segmentMinWidth)
-                    )
-                    SegmentedSlider(
-                        options = Visibility.entries,
-                        selected = visibility,
-                        label = { strings.visibilityLabel(it) },
-                        onSelect = { visibility = it },
-                        modifier = Modifier.widthIn(min = segmentMinWidth)
-                    )
+                    shelfControl(Modifier.weight(widths[0].toFloat()))
+                    visibilityControl(Modifier.weight(widths[1].toFloat()))
                 }
             }
         }
@@ -554,6 +572,15 @@ internal fun distributeSegmentWidths(
     }
 }
 
+private val segmentItemPadding = 4.dp
+private val segmentContainerPadding = 3.dp
+
+@Composable
+private fun segmentLabelStyle() = MaterialTheme.typography.labelMedium.copy(
+    lineHeight = 13.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false)
+)
+
 /** 紧凑滑动分段控件：点击或横向滑动均可切换选项，滑块平滑过渡到目标段。 */
 @Composable
 private fun <T> SegmentedSlider(
@@ -565,6 +592,7 @@ private fun <T> SegmentedSlider(
 ) {
     if (options.isEmpty()) return
     val colors = MaterialTheme.colorScheme
+    val labelStyle = segmentLabelStyle()
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
     val animatedIndex by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
@@ -578,7 +606,7 @@ private fun <T> SegmentedSlider(
             .height(36.dp)
             .clip(CircleShape)
             .background(colors.surfaceContainerHigh)
-            .padding(3.dp),
+            .padding(segmentContainerPadding),
         propagateMinConstraints = true
     ) {
         Layout(
@@ -609,15 +637,12 @@ private fun <T> SegmentedSlider(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable { currentOnSelect(option) }
-                            .padding(horizontal = 5.dp),
+                            .padding(horizontal = segmentItemPadding),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label(option),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                lineHeight = 13.sp,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false)
-                            ),
+                            style = labelStyle,
                             color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             maxLines = 1,

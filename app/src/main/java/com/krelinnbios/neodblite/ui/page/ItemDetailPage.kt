@@ -53,6 +53,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
@@ -61,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.data.model.Category
@@ -727,9 +731,221 @@ private fun CommunitySection(
     }
 }
 
+/**
+ * 计算社区条目头部中作者名可用的最大像素宽度；返回 null 表示空间不足以合理展示作者名，
+ * 应隐藏作者名（及分隔符），确保状态（看过/想看等）、评分星与时间完整展示。
+ */
+internal fun resolveCommunityHeaderAuthorWidth(
+    maxWidth: Int,
+    typeWidth: Int,
+    actionWidth: Int,
+    ratingWidth: Int,
+    dateWidth: Int,
+    separatorWidth: Int,
+    authorIntrinsicWidth: Int,
+    minTruncatedAuthorWidth: Int,
+    gapDefault: Int,
+    gapRating: Int
+): Int? {
+    if (authorIntrinsicWidth <= 0) return null
+    var fixedWidth = typeWidth
+    if (actionWidth > 0) fixedWidth += gapDefault + actionWidth
+    if (ratingWidth > 0) fixedWidth += gapRating + ratingWidth
+    if (dateWidth > 0) fixedWidth += gapDefault + dateWidth
+    val authorOverhead = if (actionWidth > 0) separatorWidth else gapDefault
+    val available = maxWidth - fixedWidth - authorOverhead
+    if (available <= 0) return null
+    return if (authorIntrinsicWidth <= available || available >= minTruncatedAuthorWidth) {
+        available
+    } else {
+        null
+    }
+}
+
+@Composable
+private fun CommunityEntryHeader(entry: CommunityEntry) {
+    val strings = LocalAppStrings.current
+    val metaStyle = MaterialTheme.typography.labelSmall.copy(
+        lineHeight = 12.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false)
+    )
+    val hasAuthor = entry.author.isNotBlank()
+    val hasAction = entry.action.isNotBlank()
+    val rating = entry.rating?.takeIf { it > 0.0 }
+    val date = entry.date?.takeIf { it.isNotBlank() }
+
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Text(
+                text = when (entry.type) {
+                    CommunityEntryType.COMMENT -> strings.comments
+                    CommunityEntryType.REVIEW -> strings.reviews
+                    CommunityEntryType.NOTE -> strings.notes
+                },
+                style = MaterialTheme.typography.labelMedium.copy(
+                    lineHeight = 13.sp,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                ),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.layoutId("type")
+            )
+            if (hasAuthor) {
+                Text(
+                    text = entry.author,
+                    style = metaStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.layoutId("author")
+                )
+            }
+            if (hasAuthor && hasAction) {
+                Text(
+                    text = " · ",
+                    style = metaStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.layoutId("separator")
+                )
+            }
+            if (hasAction) {
+                Text(
+                    text = entry.action,
+                    style = metaStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.layoutId("action")
+                )
+            }
+            if (rating != null) {
+                RatingStars(
+                    rating = rating,
+                    modifier = Modifier.layoutId("rating")
+                )
+            }
+            if (date != null) {
+                Text(
+                    text = date,
+                    style = metaStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.layoutId("date")
+                )
+            }
+        }
+    ) { measurables, constraints ->
+        val gapDefault = 8.dp.roundToPx()
+        val gapRating = 6.dp.roundToPx()
+        val minTruncatedAuthor = 36.sp.roundToPx()
+        val looseConstraints = Constraints(
+            minWidth = 0,
+            maxWidth = constraints.maxWidth,
+            minHeight = 0,
+            maxHeight = constraints.maxHeight
+        )
+
+        val typePlaceable = measurables.first { it.layoutId == "type" }.measure(looseConstraints)
+        val actionPlaceable = measurables.firstOrNull { it.layoutId == "action" }?.measure(looseConstraints)
+        val ratingPlaceable = measurables.firstOrNull { it.layoutId == "rating" }?.measure(looseConstraints)
+        val datePlaceable = measurables.firstOrNull { it.layoutId == "date" }?.measure(looseConstraints)
+        val sepPlaceable = measurables.firstOrNull { it.layoutId == "separator" }?.measure(looseConstraints)
+
+        val authorMeasurable = measurables.firstOrNull { it.layoutId == "author" }
+        val authorPlaceable = if (authorMeasurable != null) {
+            if (constraints.hasBoundedWidth) {
+                val authorIntrinsic = authorMeasurable.maxIntrinsicWidth(constraints.maxHeight)
+                val authorMaxWidth = resolveCommunityHeaderAuthorWidth(
+                    maxWidth = constraints.maxWidth,
+                    typeWidth = typePlaceable.width,
+                    actionWidth = actionPlaceable?.width ?: 0,
+                    ratingWidth = ratingPlaceable?.width ?: 0,
+                    dateWidth = datePlaceable?.width ?: 0,
+                    separatorWidth = sepPlaceable?.width ?: 0,
+                    authorIntrinsicWidth = authorIntrinsic,
+                    minTruncatedAuthorWidth = minTruncatedAuthor,
+                    gapDefault = gapDefault,
+                    gapRating = gapRating
+                )
+                authorMaxWidth?.let { authorMeasurable.measure(looseConstraints.copy(maxWidth = it)) }
+            } else {
+                authorMeasurable.measure(looseConstraints)
+            }
+        } else {
+            null
+        }
+
+        var leftWidth = typePlaceable.width
+        if (authorPlaceable != null) {
+            leftWidth += gapDefault + authorPlaceable.width
+        }
+        if (actionPlaceable != null) {
+            leftWidth += if (authorPlaceable != null && sepPlaceable != null) sepPlaceable.width else gapDefault
+            leftWidth += actionPlaceable.width
+        }
+        if (ratingPlaceable != null) {
+            leftWidth += gapRating + ratingPlaceable.width
+        }
+
+        val activeSepPlaceable = if (authorPlaceable != null) sepPlaceable else null
+        val rowHeight = listOfNotNull(
+            typePlaceable,
+            authorPlaceable,
+            activeSepPlaceable,
+            actionPlaceable,
+            ratingPlaceable,
+            datePlaceable
+        ).maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+
+        val layoutWidth = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            (leftWidth + (datePlaceable?.let { gapDefault + it.width } ?: 0))
+                .coerceAtLeast(constraints.minWidth)
+        }
+
+        layout(layoutWidth, rowHeight) {
+            fun placeCentered(placeable: Placeable, xPos: Int) {
+                placeable.placeRelative(xPos, (rowHeight - placeable.height) / 2)
+            }
+            var x = 0
+            placeCentered(typePlaceable, x)
+            x += typePlaceable.width
+            if (authorPlaceable != null) {
+                x += gapDefault
+                placeCentered(authorPlaceable, x)
+                x += authorPlaceable.width
+            }
+            if (actionPlaceable != null) {
+                if (activeSepPlaceable != null) {
+                    placeCentered(activeSepPlaceable, x)
+                    x += activeSepPlaceable.width
+                } else {
+                    x += gapDefault
+                }
+                placeCentered(actionPlaceable, x)
+                x += actionPlaceable.width
+            }
+            if (ratingPlaceable != null) {
+                x += gapRating
+                placeCentered(ratingPlaceable, x)
+                x += ratingPlaceable.width
+            }
+            if (datePlaceable != null) {
+                val dateX = (layoutWidth - datePlaceable.width).coerceAtLeast(x + gapDefault)
+                placeCentered(datePlaceable, dateX)
+            }
+        }
+    }
+}
+
 @Composable
 private fun CommunityEntryCard(entry: CommunityEntry) {
-    val strings = LocalAppStrings.current
     val context = LocalContext.current
     Surface(
         modifier = Modifier
@@ -743,62 +959,7 @@ private fun CommunityEntryCard(entry: CommunityEntry) {
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = when (entry.type) {
-                            CommunityEntryType.COMMENT -> strings.comments
-                            CommunityEntryType.REVIEW -> strings.reviews
-                            CommunityEntryType.NOTE -> strings.notes
-                        },
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            lineHeight = 13.sp,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1
-                    )
-                    if (entry.author.isNotBlank()) {
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = buildString {
-                                append(entry.author)
-                                if (entry.action.isNotBlank()) append(" · ${entry.action}")
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                lineHeight = 12.sp,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false)
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                    entry.rating?.takeIf { it > 0.0 }?.let { rating ->
-                        Spacer(Modifier.width(6.dp))
-                        RatingStars(rating = rating)
-                    }
-                }
-                entry.date?.let { date ->
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = date,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            lineHeight = 12.sp,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
-            }
+            CommunityEntryHeader(entry = entry)
             Spacer(Modifier.height(6.dp))
             Text(
                 text = entry.content,

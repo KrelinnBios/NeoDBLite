@@ -1,5 +1,6 @@
 package com.krelinnbios.neodblite
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -47,6 +48,7 @@ import com.krelinnbios.neodblite.global.OAuthBus
 import com.krelinnbios.neodblite.ui.component.AppUpdateDialog
 import com.krelinnbios.neodblite.ui.component.AppToastHost
 import com.krelinnbios.neodblite.ui.component.LoadingBox
+import com.krelinnbios.neodblite.ui.component.SupportProjectDialog
 import com.krelinnbios.neodblite.ui.i18n.AppLanguage
 import com.krelinnbios.neodblite.ui.i18n.AppLanguagePreference
 import com.krelinnbios.neodblite.ui.i18n.AppStrings
@@ -81,6 +83,10 @@ import com.krelinnbios.neodblite.util.AppUpdateInfo
 import com.krelinnbios.neodblite.util.AppUpdateManager
 import java.net.URLDecoder
 import java.net.URLEncoder
+
+private const val STARTUP_SUPPORT_VERSION = "1.3.2"
+private const val STARTUP_SUPPORT_PREFS = "startup_support"
+private const val STARTUP_SUPPORT_DISMISSED = "dismissed"
 
 class MainActivity : ComponentActivity() {
 
@@ -157,6 +163,15 @@ private fun NeoDBLiteApp(
 ) {
     val authVM: AuthViewModel = viewModel()
     val authState by authVM.authState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val startupSupportPrefs = remember(context) {
+        if (BuildConfig.VERSION_NAME == STARTUP_SUPPORT_VERSION) {
+            context.getSharedPreferences(STARTUP_SUPPORT_PREFS, Context.MODE_PRIVATE)
+        } else null
+    }
+    var showStartupSupport by remember(startupSupportPrefs) {
+        mutableStateOf(startupSupportPrefs?.getBoolean(STARTUP_SUPPORT_DISMISSED, false) == false)
+    }
 
     // 消费 OAuth 回调 code。
     val pendingCode by OAuthBus.pendingCode.collectAsStateWithLifecycle()
@@ -176,8 +191,16 @@ private fun NeoDBLiteApp(
             currentTheme = currentTheme,
             onThemeChange = onThemeChange,
             currentLanguage = currentLanguage,
-            onLanguageChange = onLanguageChange
+            onLanguageChange = onLanguageChange,
+            showStartupSupport = showStartupSupport
         )
+    }
+
+    if (showStartupSupport) {
+        SupportProjectDialog(onDismiss = {
+            startupSupportPrefs?.edit()?.putBoolean(STARTUP_SUPPORT_DISMISSED, true)?.apply()
+            showStartupSupport = false
+        })
     }
 }
 
@@ -188,7 +211,8 @@ private fun MainScaffold(
     currentTheme: AppThemeSettings,
     onThemeChange: (AppThemeSettings) -> Unit,
     currentLanguage: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit
+    onLanguageChange: (AppLanguage) -> Unit,
+    showStartupSupport: Boolean
 ) {
     val navController = rememberNavController()
     val discoverVM: DiscoverViewModel = viewModel()
@@ -396,7 +420,9 @@ private fun MainScaffold(
         }
     }
 
-    updateInfo?.let { info ->
-        AppUpdateDialog(info = info, onDismiss = { updateInfo = null })
+    if (!showStartupSupport) {
+        updateInfo?.let { info ->
+            AppUpdateDialog(info = info, onDismiss = { updateInfo = null })
+        }
     }
 }

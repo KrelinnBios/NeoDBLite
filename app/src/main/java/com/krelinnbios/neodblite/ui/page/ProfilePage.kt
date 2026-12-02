@@ -77,6 +77,7 @@ import com.krelinnbios.neodblite.ui.component.CoverImage
 import com.krelinnbios.neodblite.ui.component.EmptyBox
 import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.LoadingBox
+import com.krelinnbios.neodblite.ui.component.SupportProjectDialog
 import com.krelinnbios.neodblite.ui.i18n.AppLanguage
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.ui.theme.AppTheme
@@ -309,6 +310,7 @@ private fun ProfileSettingsDialog(
     var checking by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var manualUpdateFailure by remember { mutableStateOf<String?>(null) }
+    var showSupport by remember { mutableStateOf(false) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var isAutoUpdateEnabled by remember {
         mutableStateOf(AppUpdateManager.isAutoUpdateEnabled(context))
@@ -424,6 +426,8 @@ private fun ProfileSettingsDialog(
                     Browser.open(context, FEEDBACK_URL)
                 }
 
+                ClickRow(title = strings.supportProject) { showSupport = true }
+
                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
 
                 ClickRow(title = strings.logout) { showLogoutConfirm = true }
@@ -438,6 +442,10 @@ private fun ProfileSettingsDialog(
 
     manualUpdateFailure?.let {
         AppUpdateFailureDialog(reason = it, onDismiss = { manualUpdateFailure = null })
+    }
+
+    if (showSupport) {
+        SupportProjectDialog(onDismiss = { showSupport = false })
     }
 
     if (showLogoutConfirm) {

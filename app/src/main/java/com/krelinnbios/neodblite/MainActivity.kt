@@ -84,9 +84,8 @@ import com.krelinnbios.neodblite.util.AppUpdateManager
 import java.net.URLDecoder
 import java.net.URLEncoder
 
-private const val STARTUP_SUPPORT_VERSION = "1.3.2"
 private const val STARTUP_SUPPORT_PREFS = "startup_support"
-private const val STARTUP_SUPPORT_DISMISSED = "dismissed"
+private const val STARTUP_SUPPORT_DISMISSED_VERSION = "dismissed_version"
 
 class MainActivity : ComponentActivity() {
 
@@ -165,12 +164,13 @@ private fun NeoDBLiteApp(
     val authState by authVM.authState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val startupSupportPrefs = remember(context) {
-        if (BuildConfig.VERSION_NAME == STARTUP_SUPPORT_VERSION) {
-            context.getSharedPreferences(STARTUP_SUPPORT_PREFS, Context.MODE_PRIVATE)
-        } else null
+        context.getSharedPreferences(STARTUP_SUPPORT_PREFS, Context.MODE_PRIVATE)
     }
+    // 每个应用版本首次启动时展示；关闭后按版本记录，不受账号或登录状态影响。
     var showStartupSupport by remember(startupSupportPrefs) {
-        mutableStateOf(startupSupportPrefs?.getBoolean(STARTUP_SUPPORT_DISMISSED, false) == false)
+        mutableStateOf(
+            startupSupportPrefs.getString(STARTUP_SUPPORT_DISMISSED_VERSION, null) != BuildConfig.VERSION_NAME
+        )
     }
 
     // 消费 OAuth 回调 code。
@@ -198,7 +198,9 @@ private fun NeoDBLiteApp(
 
     if (showStartupSupport) {
         SupportProjectDialog(onDismiss = {
-            startupSupportPrefs?.edit()?.putBoolean(STARTUP_SUPPORT_DISMISSED, true)?.apply()
+            startupSupportPrefs.edit()
+                .putString(STARTUP_SUPPORT_DISMISSED_VERSION, BuildConfig.VERSION_NAME)
+                .apply()
             showStartupSupport = false
         })
     }

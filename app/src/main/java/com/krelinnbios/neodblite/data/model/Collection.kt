@@ -13,7 +13,8 @@ data class Collection(
     @SerializedName("item_count_by_category") val itemCountByCategory: Map<String, Int> = emptyMap(),
     @SerializedName("post_id") val postId: Long? = null,
     val visibility: Int = 0,
-    @SerializedName("created_time") val createdTime: String? = null
+    @SerializedName("created_time") val createdTime: String? = null,
+    val coverPreviewUrls: List<String> = emptyList()
 ) {
     val bestTitle: String
         get() = title?.takeIf { it.isNotBlank() } ?: "未命名合集"

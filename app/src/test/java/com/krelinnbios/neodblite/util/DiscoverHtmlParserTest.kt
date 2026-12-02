@@ -72,4 +72,33 @@ class DiscoverHtmlParserTest {
     fun parseSpotlight_emptyWhenNoSpotlightSection() {
         assertTrue(DiscoverHtmlParser.parseSpotlight("<html></html>", "neodb.social").isEmpty())
     }
+    @Test
+    fun parseCollectionCovers_extractsMosaicAndSingleCover() {
+        val html = """
+            <li class="dc-col"><a href="/collection/abc123">
+                <span class="dc-mosaic">
+                    <span><img src="/media/1.jpg"></span>
+                    <span><img src="/media/2.jpg"></span>
+                    <span><img src="/media/2.jpg"></span>
+                    <span><img src="//cdn.example.org/4.jpg?x=1&amp;y=2"></span>
+                </span><span class="dc-title">Books</span>
+            </a></li>
+            <li class="dc-col"><a href="/collection/def456">
+                <span class="dc-mosaic single">
+                    <img class="dc-blur" src="/media/custom.jpg">
+                    <img src="/media/custom.jpg">
+                </span><span class="dc-title">Films</span>
+            </a></li>
+            <li class="dc-col"><a href="/collection/ghi789">
+                <span class="dc-mosaic single"><img src="/static/img/default-cover-collection.png"></span>
+                <span class="dc-title">Other</span>
+            </a></li>
+        """.trimIndent()
+        val result = DiscoverHtmlParser.parseCollectionCovers(html, "neodb.social")
+        assertEquals(listOf("https://neodb.social/media/1.jpg", "https://neodb.social/media/2.jpg",
+            "https://neodb.social/media/2.jpg", "https://cdn.example.org/4.jpg?x=1&y=2"), result["abc123"])
+        assertEquals(listOf("https://neodb.social/media/custom.jpg"), result["def456"])
+        assertEquals(listOf("https://neodb.social/static/img/default-cover-collection.png"), result["ghi789"])
+    }
+
 }

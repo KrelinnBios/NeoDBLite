@@ -80,7 +80,7 @@ fun FeaturedCollectionsPage(
                     } else {
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(s.data) { c ->
-                                CollectionRow(collection = c, onClick = { onOpenCollection(c) })
+                                CollectionRow(collection = c, showDefaultCover = true, onClick = { onOpenCollection(c) })
                             }
                         }
                     }

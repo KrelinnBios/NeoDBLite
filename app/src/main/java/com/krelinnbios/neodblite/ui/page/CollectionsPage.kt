@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.krelinnbios.neodblite.data.model.Collection
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.component.AdaptiveTabRow
-import com.krelinnbios.neodblite.ui.component.CoverImage
+import com.krelinnbios.neodblite.ui.component.CollectionCover
 import com.krelinnbios.neodblite.ui.component.EmptyBox
 import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.LoadingBox
@@ -150,7 +150,7 @@ fun CollectionsPage(
 }
 
 @Composable
-internal fun CollectionRow(collection: Collection, onClick: () -> Unit) {
+internal fun CollectionRow(collection: Collection, showDefaultCover: Boolean = false, onClick: () -> Unit) {
     val strings = LocalAppStrings.current
     Row(
         modifier = Modifier
@@ -159,11 +159,13 @@ internal fun CollectionRow(collection: Collection, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CoverImage(
-            url = collection.coverImageUrl,
-            modifier = Modifier.width(56.dp).height(56.dp)
-        )
-        Spacer(Modifier.width(12.dp))
+        if (showDefaultCover || !collection.coverImageUrl.isNullOrBlank() || collection.coverPreviewUrls.isNotEmpty()) {
+            CollectionCover(
+                collection = collection,
+                modifier = Modifier.width(56.dp).height(56.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = collection.bestTitle,

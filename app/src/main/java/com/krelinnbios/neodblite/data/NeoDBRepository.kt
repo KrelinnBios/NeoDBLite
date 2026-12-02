@@ -103,7 +103,27 @@ class NeoDBRepository(private val client: NeoDBClient) {
     }
 
     /** 首页精选合集；老实例没有该接口时返回失败，由调用方隐藏模块。 */
-    suspend fun trendingCollections(): Result<List<Collection>> = io { api.trendingCollections() }
+    suspend fun trendingCollections(): Result<List<Collection>> = io {
+        val collections = api.trendingCollections()
+        if (collections.isEmpty()) return@io collections
+        val host = client.host
+        // Fetch the public card thumbnails in one request, not the full contents of each list.
+        val previews = try {
+            DiscoverHtmlParser.parseCollectionCovers(
+                api.htmlPage("discover/collections/").string(), host
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        collections.map { collection ->
+            val covers = previews[collection.uuid].orEmpty()
+            collection.copy(coverPreviewUrls = covers.ifEmpty {
+                listOf("https://$host/static/img/default-cover-collection.png")
+            })
+        }
+    }
 
     /** 首页联邦宇宙原创（认证播客）；老实例没有该接口时返回失败，由调用方隐藏模块。 */
     suspend fun verifiedPodcasts(): Result<List<ItemBrief>> = io { api.verifiedPodcasts().data }

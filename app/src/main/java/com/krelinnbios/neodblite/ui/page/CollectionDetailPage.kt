@@ -173,11 +173,13 @@ private fun CollectionHeader(collection: Collection) {
     val strings = LocalAppStrings.current
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Row {
-            CoverImage(
-                url = collection.coverImageUrl,
-                modifier = Modifier.width(96.dp).height(96.dp)
-            )
-            Spacer(Modifier.width(16.dp))
+            if (!collection.coverImageUrl.isNullOrBlank()) {
+                CoverImage(
+                    url = collection.coverImageUrl,
+                    modifier = Modifier.width(96.dp).height(96.dp)
+                )
+                Spacer(Modifier.width(16.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = collection.bestTitle,

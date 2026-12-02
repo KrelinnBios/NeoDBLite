@@ -207,7 +207,7 @@ fun ShelfCalendar(
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .heightIn(min = 38.dp)
-                                                        .clip(CircleShape)
+                                                        .clip(corner)
                                                         .background(if (isSelected) primary else colors.surfaceVariant)
                                                         .semantics { selected = isSelected }
                                                         .clickable {

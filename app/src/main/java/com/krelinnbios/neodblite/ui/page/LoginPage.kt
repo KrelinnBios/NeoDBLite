@@ -1,6 +1,7 @@
 package com.krelinnbios.neodblite.ui.page
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +66,7 @@ fun LoginPage(authVM: AuthViewModel) {
         )
         Spacer(Modifier.height(16.dp))
         Button(
-            shape = MaterialTheme.shapes.small,
+            shape = CircleShape,
             onClick = {
                 authVM.beginLogin(host) { url -> Browser.open(context, url) }
             },

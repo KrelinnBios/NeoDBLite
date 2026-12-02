@@ -88,7 +88,7 @@ fun ErrorBox(message: String, onRetry: (() -> Unit)? = null, modifier: Modifier 
             )
             if (onRetry != null) {
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onRetry, shape = MaterialTheme.shapes.small) {
+                Button(onClick = onRetry, shape = CircleShape) {
                     Text(LocalAppStrings.current.retry)
                 }
             }

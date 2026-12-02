@@ -1,6 +1,7 @@
 package com.krelinnbios.neodblite.ui.page
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
@@ -511,7 +512,7 @@ private fun ShelfPageControls(
                 onClick = { expanded = true },
                 enabled = canSelectPage,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                shape = MaterialTheme.shapes.small,
+                shape = CircleShape,
                 modifier = Modifier.semantics { onClick(label = strings.selectPage, action = null) }
             ) {
                 Text(page.toString())

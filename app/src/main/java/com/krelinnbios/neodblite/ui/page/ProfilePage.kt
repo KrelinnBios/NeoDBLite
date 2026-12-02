@@ -455,7 +455,7 @@ private fun ProfileSettingsDialog(
             text = { Text(strings.logoutMessage) },
             confirmButton = {
                 TextButton(
-                    shape = MaterialTheme.shapes.small,
+                    shape = CircleShape,
                     onClick = {
                         showLogoutConfirm = false
                         onDismiss()
@@ -464,7 +464,7 @@ private fun ProfileSettingsDialog(
                 ) { Text(strings.logout) }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutConfirm = false }, shape = MaterialTheme.shapes.small) {
+                TextButton(onClick = { showLogoutConfirm = false }, shape = CircleShape) {
                     Text(strings.cancel)
                 }
             }

@@ -403,6 +403,7 @@ fun MarkEditor(
                         filteredTags.forEach { tag ->
                             FilterChip(
                                 selected = false,
+                                shape = CircleShape,
                                 onClick = {
                                     tagsTextValue = completeMarkTag(tagsTextValue, tag.bestTitle)
                                 },

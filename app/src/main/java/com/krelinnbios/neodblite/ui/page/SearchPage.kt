@@ -1,5 +1,7 @@
 package com.krelinnbios.neodblite.ui.page
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.krelinnbios.neodblite.ui.component.SearchFieldInput
 import com.krelinnbios.neodblite.ui.component.compactMenuPadding
 import com.krelinnbios.neodblite.ui.component.contentMenuWidth
 import androidx.compose.foundation.background
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -43,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
@@ -166,7 +166,7 @@ private fun SearchField(
         MaterialTheme.typography.labelLarge
     )
 
-    SearchFieldSurface(modifier = modifier.height(50.dp), focused = searchFocused) {
+    SearchFieldSurface(modifier = modifier, focused = searchFocused) {
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -174,7 +174,8 @@ private fun SearchField(
             Box {
                 Row(
                     modifier = Modifier
-                        .height(44.dp)
+                        .fillMaxHeight()
+                        .padding(vertical = 3.dp)
                         .clickable { expanded = true }
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -235,32 +236,15 @@ private fun SearchField(
                     textValue = TextFieldValue(query, TextRange(query.length))
                 }
             }
-            BasicTextField(
+            SearchFieldInput(
                 value = textValue,
                 onValueChange = {
                     textValue = it
                     if (it.text != query) onQueryChange(it.text)
                 },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                placeholder = strings.searchPlaceholder,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                decorationBox = { innerTextField ->
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        if (query.isBlank()) {
-                            Text(
-                                text = strings.searchPlaceholder,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 12.dp)

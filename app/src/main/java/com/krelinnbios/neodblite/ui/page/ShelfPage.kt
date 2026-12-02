@@ -1,5 +1,6 @@
 package com.krelinnbios.neodblite.ui.page
 
+import com.krelinnbios.neodblite.ui.component.SearchFieldInput
 import com.krelinnbios.neodblite.ui.component.compactMenuPadding
 import com.krelinnbios.neodblite.ui.component.contentMenuWidth
 import androidx.compose.foundation.clickable
@@ -37,8 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -290,42 +289,29 @@ fun ShelfPage(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 focused = searchFocused
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            text = strings.searchPlaceholder,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurfaceVariant
-                        )
-                    },
-                    trailingIcon = {
-                        if (searchQuery.text.isNotEmpty()) {
-                            IconButton(onClick = {
-                                searchQuery = TextFieldValue("")
-                            }) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = strings.clearInput,
-                                    tint = colors.onSurfaceVariant
-                                )
-                            }
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SearchFieldInput(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = strings.searchPlaceholder,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp)
+                            .onFocusChanged { searchFocused = it.isFocused }
+                    )
+                    if (searchQuery.text.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = TextFieldValue("") }) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = strings.clearInput,
+                                tint = colors.onSurfaceVariant
+                            )
                         }
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = colors.onSurface,
-                        unfocusedTextColor = colors.onSurface,
-                        cursorColor = colors.primary,
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent
-                    ),
-                    modifier = Modifier.fillMaxWidth().onFocusChanged { searchFocused = it.isFocused }
-                )
+                    }
+                }
             }
             if (query.isNotEmpty() && loadingAll) {
                 LinearProgressIndicator(

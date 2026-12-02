@@ -1,5 +1,11 @@
 package com.krelinnbios.neodblite.ui.component
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -60,13 +66,58 @@ internal fun SearchFieldSurface(
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+    // 全站搜索框以 50 dp 为基准，大字号时同步增加高度。
+    val height = maxOf(50.dp, with(density) { lineHeight.toDp() } + 20.dp)
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().height(height),
         shape = MaterialTheme.shapes.small,
         color = Color.Transparent,
         contentColor = colors.onSurface,
         border = BorderStroke(1.dp, if (focused) colors.primary else colors.outline.copy(alpha = 0.35f)),
         content = content
+    )
+}
+
+/** 搜索输入区域共用字体、光标和占位文字的垂直对齐。 */
+@Composable
+internal fun SearchFieldInput(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
+) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyLarge.centeredControlLabel()
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = style.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        modifier = modifier,
+        decorationBox = { innerTextField ->
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.text.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = style,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                innerTextField()
+            }
+        }
     )
 }
 

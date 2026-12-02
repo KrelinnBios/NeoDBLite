@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -138,7 +139,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    shape = MaterialTheme.shapes.small,
+                    shape = CircleShape,
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     onClick = {
@@ -149,7 +150,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                     Text(strings.manualDownload, maxLines = 1, softWrap = false)
                 }
                 TextButton(
-                    shape = MaterialTheme.shapes.small,
+                    shape = CircleShape,
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     onClick = onDismiss
@@ -158,7 +159,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.weight(1f))
                 Button(
-                    shape = MaterialTheme.shapes.small,
+                    shape = CircleShape,
                     modifier = Modifier.widthIn(min = 150.dp),
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -217,7 +218,7 @@ fun AppUpdateFailureDialog(reason: String, onDismiss: () -> Unit) {
         text = { Text("$reason\n\n${strings.openDownloadPageHint}") },
         confirmButton = {
             Button(
-                shape = MaterialTheme.shapes.small,
+                shape = CircleShape,
                 onClick = {
                     AppUpdateManager.openReleasesPage(context)
                     onDismiss()
@@ -227,7 +228,7 @@ fun AppUpdateFailureDialog(reason: String, onDismiss: () -> Unit) {
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
+            TextButton(onClick = onDismiss, shape = CircleShape) {
                 Text(strings.cancel)
             }
         }

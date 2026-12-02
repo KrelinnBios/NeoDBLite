@@ -1,5 +1,10 @@
 package com.krelinnbios.neodblite.ui.component
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
@@ -113,7 +118,7 @@ fun ShelfCalendar(
             ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
             }
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     text = ym,
                     style = MaterialTheme.typography.titleSmall,
@@ -130,12 +135,32 @@ fun ShelfCalendar(
                 // 选择器只浏览有标记的年份。打开弹窗时重置为当前月份所在年份。
                 var pickYear by remember(showPicker) { mutableStateOf(year) }
                 // 锚点与弹窗等宽，使月份选择器在年月标题下方居中展开。
-                val pickerWidth = 240.dp
-                Box(modifier = Modifier.width(pickerWidth).height(1.dp)) {
+                val markedMonths = monthsWithData.filter { it.startsWith("%04d-".format(pickYear)) }
+                val measurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                val monthStyle = MaterialTheme.typography.labelLarge
+                val yearStyle = MaterialTheme.typography.titleMedium
+                val monthWidth = with(density) {
+                    (1..12).maxOf { measurer.measure("%02d".format(it), style = monthStyle).size.width }.toDp()
+                }
+                val yearWidth = with(density) {
+                    (yearsWithData.ifEmpty { listOf(year) }).maxOf {
+                        measurer.measure(it.toString(), style = yearStyle).size.width
+                    }.toDp()
+                }
+                val screenLimit = (LocalConfiguration.current.screenWidthDp.dp - 32.dp).coerceAtLeast(48.dp)
+                val cellWidth = maxOf(40.dp, monthWidth + 16.dp)
+                val columns = (minOf(4, markedMonths.size.coerceAtLeast(1)) downTo 1)
+                    .firstOrNull { cellWidth * it + 6.dp * (it - 1) + 24.dp <= screenLimit } ?: 1
+                val pickerWidth = maxOf(cellWidth * columns + 6.dp * (columns - 1) + 24.dp, yearWidth + 128.dp)
+                    .coerceAtMost(screenLimit)
+                val anchorWidth = minOf(pickerWidth, maxWidth)
+                Box(modifier = Modifier.width(anchorWidth).height(1.dp)) {
                     DropdownMenu(
                         expanded = showPicker,
                         onDismissRequest = { showPicker = false },
-                        offset = DpOffset(0.dp, 10.dp)
+                        modifier = Modifier.width(pickerWidth),
+                        offset = DpOffset((anchorWidth - pickerWidth) / 2, 10.dp)
                     ) {
                         Column(
                             modifier = Modifier.width(pickerWidth).padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
@@ -169,9 +194,8 @@ fun ShelfCalendar(
                                 }
                             }
                             Spacer(Modifier.height(2.dp))
-                            val markedMonths = monthsWithData.filter { it.startsWith("%04d-".format(pickYear)) }
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                markedMonths.chunked(4).forEachIndexed { rowIndex, rowMonths ->
+                                markedMonths.chunked(columns).forEachIndexed { rowIndex, rowMonths ->
                                     key(pickYear, rowIndex) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -182,7 +206,7 @@ fun ShelfCalendar(
                                                 Box(
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .height(38.dp)
+                                                        .heightIn(min = 38.dp)
                                                         .clip(CircleShape)
                                                         .background(if (isSelected) primary else colors.surfaceVariant)
                                                         .semantics { selected = isSelected }
@@ -196,11 +220,12 @@ fun ShelfCalendar(
                                                     Text(
                                                         text = month.takeLast(2),
                                                         style = MaterialTheme.typography.labelLarge,
-                                                        color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
+                                                        color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
+                                                        modifier = Modifier.padding(vertical = 4.dp)
                                                     )
                                                 }
                                             }
-                                            repeat(4 - rowMonths.size) {
+                                            repeat(columns - rowMonths.size) {
                                                 Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }

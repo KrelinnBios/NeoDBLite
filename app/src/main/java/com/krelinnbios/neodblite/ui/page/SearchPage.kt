@@ -1,10 +1,11 @@
 package com.krelinnbios.neodblite.ui.page
 
+import com.krelinnbios.neodblite.ui.component.compactMenuPadding
+import com.krelinnbios.neodblite.ui.component.contentMenuWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -161,6 +161,10 @@ private fun SearchField(
     var searchFocused by remember { mutableStateOf(false) }
     val strings = LocalAppStrings.current
     val label = category?.let { strings.categoryLabel(it) } ?: strings.all
+    val menuWidth = contentMenuWidth(
+        listOf(strings.all) + Category.entries.map { strings.categoryLabel(it) },
+        MaterialTheme.typography.labelLarge
+    )
 
     SearchFieldSurface(modifier = modifier.height(50.dp), focused = searchFocused) {
         Row(
@@ -192,13 +196,10 @@ private fun SearchField(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
                     modifier = Modifier
+                        .width(menuWidth)
                         .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.45f).dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .width(IntrinsicSize.Max)
-                            .widthIn(max = 220.dp)
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         SearchCategoryItem(
                             label = strings.all,
                             selected = category == null,
@@ -358,14 +359,12 @@ private fun SearchCategoryItem(
 ) {
     Text(
         text = label,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.labelLarge,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = compactMenuPadding, vertical = 8.dp)
     )
 }
 

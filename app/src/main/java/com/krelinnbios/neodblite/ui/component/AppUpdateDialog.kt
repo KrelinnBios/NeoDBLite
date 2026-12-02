@@ -1,14 +1,14 @@
 package com.krelinnbios.neodblite.ui.component
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +43,7 @@ private enum class UpdateDownloadState {
     FAILED
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -133,10 +134,10 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 TextButton(
                     shape = CircleShape,
@@ -147,7 +148,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                         onDismiss()
                     }
                 ) {
-                    Text(strings.manualDownload, maxLines = 1, softWrap = false)
+                    Text(strings.manualDownload)
                 }
                 TextButton(
                     shape = CircleShape,
@@ -155,12 +156,10 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     onClick = onDismiss
                 ) {
-                    Text(strings.later, maxLines = 1, softWrap = false)
+                    Text(strings.later)
                 }
-                Spacer(Modifier.weight(1f))
                 Button(
                     shape = CircleShape,
-                    modifier = Modifier.widthIn(min = 150.dp),
                     enabled = state != UpdateDownloadState.DOWNLOADING,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                     onClick = {
@@ -189,9 +188,7 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
                             UpdateDownloadState.INSTALLER_OPENED -> strings.reopenInstaller
                             UpdateDownloadState.FAILED -> strings.retryAutoUpdate
                             UpdateDownloadState.READY -> strings.downloadAndInstall
-                        },
-                        maxLines = 1,
-                        softWrap = false
+                        }
                     )
                 }
             }

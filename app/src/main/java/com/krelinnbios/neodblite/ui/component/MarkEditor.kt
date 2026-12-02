@@ -53,7 +53,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +62,6 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -344,6 +342,16 @@ fun MarkEditor(
         }
 
         Spacer(Modifier.height(moduleSpacing))
+        val scoreMeasurer = rememberTextMeasurer()
+        val scoreDensity = LocalDensity.current
+        val scoreStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+        val unratedStyle = MaterialTheme.typography.bodySmall
+        val scoreWidth = with(scoreDensity) {
+            maxOf(
+                (1..10).maxOf { scoreMeasurer.measure("$it/10", style = scoreStyle).size.width },
+                scoreMeasurer.measure(strings.unrated, style = unratedStyle).size.width
+            ).toDp() + 8.dp
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -360,14 +368,14 @@ fun MarkEditor(
             Text(
                 text = if (grade > 0) "$grade/10" else strings.unrated,
                 style = if (grade > 0) {
-                    MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                    scoreStyle
                 } else {
-                    MaterialTheme.typography.bodySmall
+                    unratedStyle
                 },
                 color = if (grade > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.width(56.dp)
+                modifier = Modifier.width(scoreWidth)
             )
         }
 
@@ -437,7 +445,7 @@ fun MarkEditor(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(switchRowHeight),
+                .heightIn(min = switchRowHeight),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -479,7 +487,7 @@ fun MarkEditor(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(switchRowHeight),
+                .heightIn(min = switchRowHeight),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -576,14 +584,7 @@ private val segmentItemPadding = 4.dp
 private val segmentContainerPadding = 3.dp
 
 @Composable
-private fun segmentLabelStyle() = MaterialTheme.typography.labelMedium.copy(
-    // Keep the normal label line height; distribute leading symmetrically.
-    platformStyle = PlatformTextStyle(includeFontPadding = false),
-    lineHeightStyle = LineHeightStyle(
-        alignment = LineHeightStyle.Alignment.Center,
-        trim = LineHeightStyle.Trim.None
-    )
-)
+private fun segmentLabelStyle() = MaterialTheme.typography.labelMedium.centeredControlLabel()
 
 /** 紧凑滑动分段控件：点击或横向滑动均可切换选项，滑块平滑过渡到目标段。 */
 @Composable
@@ -597,6 +598,11 @@ private fun <T> SegmentedSlider(
     if (options.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     val labelStyle = segmentLabelStyle()
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val segmentHeight = with(density) {
+        options.maxOf { measurer.measure(label(it), style = labelStyle, maxLines = 1, softWrap = false).size.height }.toDp() + segmentContainerPadding * 2 + 4.dp
+    }.coerceAtLeast(36.dp)
     val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
     val animatedIndex by animateFloatAsState(
         targetValue = selectedIndex.toFloat(),
@@ -607,7 +613,7 @@ private fun <T> SegmentedSlider(
 
     Box(
         modifier = modifier
-            .height(36.dp)
+            .height(segmentHeight)
             .clip(CircleShape)
             .background(colors.surfaceContainerHigh)
             .padding(segmentContainerPadding),

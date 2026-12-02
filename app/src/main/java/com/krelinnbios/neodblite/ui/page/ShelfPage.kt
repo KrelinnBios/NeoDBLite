@@ -1,9 +1,10 @@
 package com.krelinnbios.neodblite.ui.page
 
+import com.krelinnbios.neodblite.ui.component.compactMenuPadding
+import com.krelinnbios.neodblite.ui.component.contentMenuWidth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -65,8 +65,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -192,7 +190,8 @@ fun ShelfPage(
                 CompactDropdownMenu(
                     expanded = catExpanded,
                     onDismissRequest = { catExpanded = false },
-                    maxWidth = 220.dp
+                    labels = listOf(menuLabel(strings.all, allCategoryCount)) +
+                        Category.entries.map { menuLabel(strings.categoryLabel(it), categoryCounts[it]) }
                 ) {
                     CompactMenuItem(
                         label = menuLabel(strings.all, allCategoryCount),
@@ -233,7 +232,13 @@ fun ShelfPage(
                 CompactDropdownMenu(
                     expanded = tagsExpanded,
                     onDismissRequest = { tagsExpanded = false },
-                    maxWidth = 240.dp
+                    labels = listOf(strings.all) + userTags.tags.map { menuLabel(it.bestTitle, it.itemCount) } +
+                        listOfNotNull(when {
+                            userTags.loading -> strings.loading
+                            userTags.failed -> strings.networkError
+                            userTags.tags.isEmpty() -> strings.noContent
+                            else -> null
+                        })
                 ) {
                     CompactMenuItem(
                         label = strings.all,
@@ -563,21 +568,17 @@ private fun ShelfPageControls(
 private fun CompactDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    maxWidth: Dp,
+    labels: List<String>,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    val menuWidth = contentMenuWidth(labels, MaterialTheme.typography.labelLarge)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.heightIn(max = maxHeight)
+        modifier = Modifier.width(menuWidth).heightIn(max = maxHeight)
     ) {
-        Column(
-            modifier = Modifier
-                .width(IntrinsicSize.Max)
-                .widthIn(max = maxWidth),
-            content = content
-        )
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
 }
 
@@ -590,14 +591,12 @@ private fun CompactMenuItem(
 ) {
     Text(
         text = label,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         style = style ?: MaterialTheme.typography.labelLarge,
         color = color,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = compactMenuPadding, vertical = 8.dp)
     )
 }
 

@@ -1,5 +1,6 @@
 package com.krelinnbios.neodblite.ui.page
 
+import com.krelinnbios.neodblite.ui.component.centeredControlLabel
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -57,7 +57,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +66,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.data.model.Category
 import com.krelinnbios.neodblite.data.model.CommunityEntry
 import com.krelinnbios.neodblite.data.model.CommunityEntryType
@@ -712,19 +710,15 @@ private fun MarkHeaderContent(
         ) {
             Box(
                 modifier = Modifier
-                    .height(24.dp)
-                    .padding(horizontal = 10.dp),
+                    .defaultMinSize(minHeight = 24.dp)
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = strings.shelfLabel(shelf, cat),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        lineHeight = 13.sp,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                    ),
+                    style = MaterialTheme.typography.labelMedium.centeredControlLabel(),
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    modifier = Modifier.offset(y = (-0.5).dp)
+                    maxLines = 1
                 )
             }
         }
@@ -737,10 +731,7 @@ private fun MarkHeaderContent(
         if (shelf != null || grade != null) Spacer(Modifier.width(8.dp))
         Text(
             text = date,
-            style = MaterialTheme.typography.labelSmall.copy(
-                lineHeight = 12.sp,
-                platformStyle = PlatformTextStyle(includeFontPadding = false)
-            ),
+            style = MaterialTheme.typography.labelSmall.centeredControlLabel(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -824,10 +815,7 @@ internal fun resolveCommunityHeaderAuthorWidth(
 @Composable
 private fun CommunityEntryHeader(entry: CommunityEntry) {
     val strings = LocalAppStrings.current
-    val metaStyle = MaterialTheme.typography.labelSmall.copy(
-        lineHeight = 12.sp,
-        platformStyle = PlatformTextStyle(includeFontPadding = false)
-    )
+    val metaStyle = MaterialTheme.typography.labelSmall.centeredControlLabel()
     val hasAuthor = entry.author.isNotBlank()
     val hasAction = entry.action.isNotBlank()
     val rating = entry.rating?.takeIf { it > 0.0 }
@@ -842,10 +830,7 @@ private fun CommunityEntryHeader(entry: CommunityEntry) {
                     CommunityEntryType.REVIEW -> strings.reviews
                     CommunityEntryType.NOTE -> strings.notes
                 },
-                style = MaterialTheme.typography.labelMedium.copy(
-                    lineHeight = 13.sp,
-                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                ),
+                style = MaterialTheme.typography.labelMedium.centeredControlLabel(),
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 softWrap = false,
@@ -915,6 +900,41 @@ private fun CommunityEntryHeader(entry: CommunityEntry) {
         val sepPlaceable = measurables.firstOrNull { it.layoutId == "separator" }?.measure(looseConstraints)
 
         val authorMeasurable = measurables.firstOrNull { it.layoutId == "author" }
+        val fixedWidth = typePlaceable.width +
+            (actionPlaceable?.let { gapDefault + it.width } ?: 0) +
+            (ratingPlaceable?.let { gapRating + it.width } ?: 0) +
+            (datePlaceable?.let { gapDefault + it.width } ?: 0)
+        if (constraints.hasBoundedWidth && fixedWidth > constraints.maxWidth) {
+            val author = authorMeasurable?.measure(looseConstraints)
+            val items = listOfNotNull(typePlaceable, author, actionPlaceable, ratingPlaceable, datePlaceable)
+            val rows = mutableListOf<MutableList<Placeable>>()
+            var rowWidth = 0
+            for (item in items) {
+                if (rows.isEmpty() || rowWidth + gapDefault + item.width > constraints.maxWidth) {
+                    rows.add(mutableListOf(item))
+                    rowWidth = item.width
+                } else {
+                    rows.last().add(item)
+                    rowWidth += gapDefault + item.width
+                }
+            }
+            val heights = rows.map { row -> row.maxOf { it.height } }
+            val rowGap = 4.dp.roundToPx()
+            val totalHeight = (heights.sum() + rowGap * (rows.size - 1))
+                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(constraints.maxWidth, totalHeight) {
+                var y = 0
+                rows.forEachIndexed { index, row ->
+                    var x = 0
+                    row.forEach { item ->
+                        val itemX = if (item === datePlaceable) maxOf(x, constraints.maxWidth - item.width) else x
+                        item.placeRelative(itemX, y + (heights[index] - item.height) / 2)
+                        x = itemX + item.width + gapDefault
+                    }
+                    y += heights[index] + rowGap
+                }
+            }
+        } else {
         val authorPlaceable = if (authorMeasurable != null) {
             if (constraints.hasBoundedWidth) {
                 val authorMaxWidth = resolveCommunityHeaderAuthorWidth(
@@ -997,6 +1017,7 @@ private fun CommunityEntryHeader(entry: CommunityEntry) {
                 val dateX = (layoutWidth - datePlaceable.width).coerceAtLeast(x + gapDefault)
                 placeCentered(datePlaceable, dateX)
             }
+        }
         }
     }
 }

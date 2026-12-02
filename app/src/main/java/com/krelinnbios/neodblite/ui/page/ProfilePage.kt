@@ -1,5 +1,7 @@
 package com.krelinnbios.neodblite.ui.page
 
+import com.krelinnbios.neodblite.ui.component.compactMenuPadding
+import com.krelinnbios.neodblite.ui.component.contentMenuWidth
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +63,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -347,8 +348,8 @@ private fun ProfileSettingsDialog(
                 ) { dismiss ->
                     AppLanguage.entries.forEach { lang ->
                         DropdownMenuItem(
-                            text = { Text(strings.languageLabel(lang), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                            contentPadding = PaddingValues(horizontal = settingsMenuItemPadding),
+                            text = { Text(strings.languageLabel(lang), style = MaterialTheme.typography.labelLarge, softWrap = true) },
+                            contentPadding = PaddingValues(horizontal = compactMenuPadding),
                             onClick = { onLanguageChange(lang); dismiss() }
                         )
                     }
@@ -361,8 +362,8 @@ private fun ProfileSettingsDialog(
                 ) { dismiss ->
                     AppThemeMode.entries.forEach { mode ->
                         DropdownMenuItem(
-                            text = { Text(strings.themeModeLabel(mode), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                            contentPadding = PaddingValues(horizontal = settingsMenuItemPadding),
+                            text = { Text(strings.themeModeLabel(mode), style = MaterialTheme.typography.labelLarge, softWrap = true) },
+                            contentPadding = PaddingValues(horizontal = compactMenuPadding),
                             onClick = {
                                 onThemeChange(currentTheme.copy(mode = mode))
                                 dismiss()
@@ -386,7 +387,7 @@ private fun ProfileSettingsDialog(
                                     onThemeChange(currentTheme.copy(color = theme))
                                     dismiss()
                                 }
-                                .padding(horizontal = settingsMenuItemPadding),
+                                .padding(horizontal = compactMenuPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ColorDot(theme.scheme(isDark).primary)
@@ -394,9 +395,7 @@ private fun ProfileSettingsDialog(
                             Text(
                                 text = strings.themeLabel(theme),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -481,7 +480,6 @@ private fun ProfileSettingsDialog(
     }
 }
 
-private val settingsMenuItemPadding = 12.dp
 private val settingsMenuIconSize = 14.dp
 private val settingsMenuIconSpacing = 8.dp
 
@@ -506,18 +504,9 @@ private fun SettingDropdownRow(
     var expanded by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
     val menuStyle = MaterialTheme.typography.labelLarge
     val leadingWidth = if (valueLeading != null) settingsMenuIconSize + settingsMenuIconSpacing else 0.dp
-    // 与页码菜单一致：测量最长选项，再计入实际内边距和前置图标。
-    val menuWidth = remember(textMeasurer, density, menuStyle, menuLabels, leadingWidth, configuration.screenWidthDp) {
-        val textWidth = menuLabels.maxOfOrNull {
-            textMeasurer.measure(it, style = menuStyle, maxLines = 1, softWrap = false).size.width
-        } ?: 0
-        val maxWidth = (configuration.screenWidthDp.dp - 32.dp).coerceAtLeast(48.dp)
-        (with(density) { textWidth.toDp() } + settingsMenuItemPadding * 2 + leadingWidth)
-            .coerceIn(48.dp, maxWidth)
-    }
+    val menuWidth = contentMenuWidth(menuLabels, menuStyle, leadingWidth)
     var anchorWidthPx by remember { mutableStateOf(0) }
     val anchorWidth = with(density) { anchorWidthPx.toDp() }
     // 菜单项高 48 dp，菜单上下各有 8 dp 内边距。
@@ -533,11 +522,9 @@ private fun SettingDropdownRow(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
         )
-        Box {
+        Box(modifier = Modifier.widthIn(max = (configuration.screenWidthDp * 0.42f).dp)) {
             Row(
                 modifier = Modifier.onSizeChanged { anchorWidthPx = it.width },
                 verticalAlignment = Alignment.CenterVertically
@@ -548,8 +535,7 @@ private fun SettingDropdownRow(
                     text = valueLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Icon(
                     imageVector = Icons.Filled.ArrowDropDown,
@@ -796,8 +782,6 @@ private fun StatTile(
                 text = LocalAppStrings.current.shelfLabel(type, null),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(8.dp))

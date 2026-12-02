@@ -6,7 +6,7 @@ import org.junit.Test
 
 class CommunityEntryHeaderLayoutTest {
     @Test
-    fun keepsFullAuthorWhenSpaceIsSufficient() {
+    fun returnsAvailableWidthWhenSpaceIsSufficient() {
         val result = resolveCommunityHeaderAuthorWidth(
             maxWidth = 600,
             typeWidth = 60,
@@ -14,8 +14,6 @@ class CommunityEntryHeaderLayoutTest {
             ratingWidth = 160,
             dateWidth = 50,
             separatorWidth = 24,
-            authorIntrinsicWidth = 120,
-            minTruncatedAuthorWidth = 72,
             gapDefault = 16,
             gapRating = 12
         )
@@ -42,8 +40,6 @@ class CommunityEntryHeaderLayoutTest {
             ratingWidth = ratingWidth,
             dateWidth = dateWidth,
             separatorWidth = separatorWidth,
-            authorIntrinsicWidth = 280,
-            minTruncatedAuthorWidth = 72,
             gapDefault = gapDefault,
             gapRating = gapRating
         )
@@ -58,7 +54,7 @@ class CommunityEntryHeaderLayoutTest {
     }
 
     @Test
-    fun hidesAuthorWhenRemainingWidthIsBelowMinimumThreshold() {
+    fun keepsTruncatedAuthorWhenRemainingWidthIsSmallButPositive() {
         val result = resolveCommunityHeaderAuthorWidth(
             maxWidth = 420,
             typeWidth = 60,
@@ -66,31 +62,11 @@ class CommunityEntryHeaderLayoutTest {
             ratingWidth = 160,
             dateWidth = 50,
             separatorWidth = 24,
-            authorIntrinsicWidth = 180,
-            minTruncatedAuthorWidth = 72,
             gapDefault = 16,
             gapRating = 12
         )
 
-        // available = 420 - 364 - 24 = 32 (< 72 and < 180)
-        assertNull(result)
-    }
-
-    @Test
-    fun keepsShortAuthorThatFitsEvenBelowMinimumThreshold() {
-        val result = resolveCommunityHeaderAuthorWidth(
-            maxWidth = 420,
-            typeWidth = 60,
-            actionWidth = 50,
-            ratingWidth = 160,
-            dateWidth = 50,
-            separatorWidth = 24,
-            authorIntrinsicWidth = 28,
-            minTruncatedAuthorWidth = 72,
-            gapDefault = 16,
-            gapRating = 12
-        )
-
+        // available = 420 - 364 - 24 = 32
         assertEquals(32, result)
     }
 
@@ -103,8 +79,6 @@ class CommunityEntryHeaderLayoutTest {
             ratingWidth = 160,
             dateWidth = 50,
             separatorWidth = 24,
-            authorIntrinsicWidth = 120,
-            minTruncatedAuthorWidth = 72,
             gapDefault = 16,
             gapRating = 12
         )
@@ -114,31 +88,27 @@ class CommunityEntryHeaderLayoutTest {
     }
 
     @Test
-    fun returnsNullWhenAuthorIsEmptyOrNoSpaceLeft() {
+    fun returnsNullWhenNoPositiveSpaceRemains() {
         assertNull(
             resolveCommunityHeaderAuthorWidth(
-                maxWidth = 600,
+                maxWidth = 388,
                 typeWidth = 60,
                 actionWidth = 50,
                 ratingWidth = 160,
                 dateWidth = 50,
                 separatorWidth = 24,
-                authorIntrinsicWidth = 0,
-                minTruncatedAuthorWidth = 72,
                 gapDefault = 16,
                 gapRating = 12
             )
         )
         assertNull(
             resolveCommunityHeaderAuthorWidth(
-                maxWidth = 380,
+                maxWidth = 360,
                 typeWidth = 60,
                 actionWidth = 50,
                 ratingWidth = 160,
                 dateWidth = 50,
                 separatorWidth = 24,
-                authorIntrinsicWidth = 20,
-                minTruncatedAuthorWidth = 72,
                 gapDefault = 16,
                 gapRating = 12
             )

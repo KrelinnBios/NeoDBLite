@@ -796,8 +796,8 @@ private fun CommunitySection(
 }
 
 /**
- * 计算社区条目头部中作者名可用的最大像素宽度；返回 null 表示空间不足以合理展示作者名，
- * 应隐藏作者名（及分隔符），确保状态（看过/想看等）、评分星与时间完整展示。
+ * 计算社区条目头部中作者名可用的最大像素宽度；仅在剩余宽度 <= 0 时返回 null，
+ * 确保状态（看过/想看等）、评分星与时间完整展示，有剩余空间时就按该宽度截断作者名。
  */
 internal fun resolveCommunityHeaderAuthorWidth(
     maxWidth: Int,
@@ -806,24 +806,16 @@ internal fun resolveCommunityHeaderAuthorWidth(
     ratingWidth: Int,
     dateWidth: Int,
     separatorWidth: Int,
-    authorIntrinsicWidth: Int,
-    minTruncatedAuthorWidth: Int,
     gapDefault: Int,
     gapRating: Int
 ): Int? {
-    if (authorIntrinsicWidth <= 0) return null
     var fixedWidth = typeWidth
     if (actionWidth > 0) fixedWidth += gapDefault + actionWidth
     if (ratingWidth > 0) fixedWidth += gapRating + ratingWidth
     if (dateWidth > 0) fixedWidth += gapDefault + dateWidth
     val authorOverhead = if (actionWidth > 0) separatorWidth else gapDefault
     val available = maxWidth - fixedWidth - authorOverhead
-    if (available <= 0) return null
-    return if (authorIntrinsicWidth <= available || available >= minTruncatedAuthorWidth) {
-        available
-    } else {
-        null
-    }
+    return available.takeIf { it > 0 }
 }
 
 @Composable
@@ -906,7 +898,6 @@ private fun CommunityEntryHeader(entry: CommunityEntry) {
     ) { measurables, constraints ->
         val gapDefault = 8.dp.roundToPx()
         val gapRating = 6.dp.roundToPx()
-        val minTruncatedAuthor = 36.sp.roundToPx()
         val looseConstraints = Constraints(
             minWidth = 0,
             maxWidth = constraints.maxWidth,
@@ -923,7 +914,6 @@ private fun CommunityEntryHeader(entry: CommunityEntry) {
         val authorMeasurable = measurables.firstOrNull { it.layoutId == "author" }
         val authorPlaceable = if (authorMeasurable != null) {
             if (constraints.hasBoundedWidth) {
-                val authorIntrinsic = authorMeasurable.maxIntrinsicWidth(constraints.maxHeight)
                 val authorMaxWidth = resolveCommunityHeaderAuthorWidth(
                     maxWidth = constraints.maxWidth,
                     typeWidth = typePlaceable.width,
@@ -931,14 +921,14 @@ private fun CommunityEntryHeader(entry: CommunityEntry) {
                     ratingWidth = ratingPlaceable?.width ?: 0,
                     dateWidth = datePlaceable?.width ?: 0,
                     separatorWidth = sepPlaceable?.width ?: 0,
-                    authorIntrinsicWidth = authorIntrinsic,
-                    minTruncatedAuthorWidth = minTruncatedAuthor,
                     gapDefault = gapDefault,
                     gapRating = gapRating
                 )
-                authorMaxWidth?.let { authorMeasurable.measure(looseConstraints.copy(maxWidth = it)) }
+                authorMaxWidth
+                    ?.let { authorMeasurable.measure(looseConstraints.copy(maxWidth = it)) }
+                    ?.takeIf { it.width > 0 }
             } else {
-                authorMeasurable.measure(looseConstraints)
+                authorMeasurable.measure(looseConstraints).takeIf { it.width > 0 }
             }
         } else {
             null

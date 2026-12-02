@@ -26,8 +26,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
@@ -254,6 +257,14 @@ fun MarkEditor(
     }
 
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.76f).dp
+    val moduleSpacing = 14.dp
+    // Material 3 为浮动标签和触控区域预留了空间，模块间距按控件可见边缘计算。
+    val fieldTopInset = with(LocalDensity.current) { 8.sp.toDp() }
+    val fieldSpacing = (moduleSpacing - fieldTopInset).coerceAtLeast(0.dp)
+    val switchRowHeight = 42.dp
+    val switchInset = (switchRowHeight - 32.dp) / 2
+    val buttonInset = ((LocalMinimumInteractiveComponentSize.current - ButtonDefaults.MinHeight) / 2)
+        .coerceAtLeast(0.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -269,7 +280,7 @@ fun MarkEditor(
         if (strings.uiLanguage == AppLanguage.EN) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(moduleSpacing)
             ) {
                 SegmentedSlider(
                     options = ShelfType.entries,
@@ -288,12 +299,12 @@ fun MarkEditor(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val segmentMinWidth = ((maxWidth - 8.dp) / 2).coerceAtLeast(0.dp)
+                val segmentMinWidth = ((maxWidth - moduleSpacing) / 2).coerceAtLeast(0.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(moduleSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SegmentedSlider(
@@ -314,7 +325,7 @@ fun MarkEditor(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(moduleSpacing))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -342,7 +353,7 @@ fun MarkEditor(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(fieldSpacing))
         OutlinedTextField(
             value = comment,
             onValueChange = { comment = it },
@@ -352,7 +363,7 @@ fun MarkEditor(
             maxLines = 3
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(fieldSpacing))
         val hasTagWarning = hasInvalidMarkTagInput(tagsTextValue.text)
         OutlinedTextField(
             value = tagsTextValue,
@@ -403,11 +414,11 @@ fun MarkEditor(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(moduleSpacing - switchInset))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(42.dp),
+                .height(switchRowHeight),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -426,7 +437,7 @@ fun MarkEditor(
         }
 
         if (specifyDate) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height((fieldSpacing - switchInset).coerceAtLeast(0.dp)))
             val hasDateWarning = markDateInputHasWarning(selectedDate.text)
             OutlinedTextField(
                 value = selectedDate,
@@ -444,11 +455,12 @@ fun MarkEditor(
             )
         }
 
-        Spacer(Modifier.height(if (specifyDate) 12.dp else 8.dp))
+        val dateSectionBottomInset = if (specifyDate) 0.dp else switchInset
+        Spacer(Modifier.height(moduleSpacing - dateSectionBottomInset - switchInset))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(42.dp),
+                .height(switchRowHeight),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -462,7 +474,7 @@ fun MarkEditor(
         }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height((moduleSpacing - switchInset - buttonInset).coerceAtLeast(0.dp)))
         val submitSave: () -> Unit = {
             val createdTime = if (specifyDate) markDateToCreatedTime(formatMarkDateInput(selectedDate.text)) else null
             if (specifyDate && (createdTime == null || markDateInputHasWarning(selectedDate.text))) {
@@ -486,7 +498,7 @@ fun MarkEditor(
         if (hasExisting) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(moduleSpacing)
             ) {
                 OutlinedButton(
                     onClick = onDelete,
@@ -610,7 +622,8 @@ private fun <T> SegmentedSlider(
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.offset(y = (-0.5).dp)
+                            // 单行字形的视觉中心偏上，略微下移以对齐胶囊中心。
+                            modifier = Modifier.offset(y = 1.5.dp)
                         )
                     }
                 }

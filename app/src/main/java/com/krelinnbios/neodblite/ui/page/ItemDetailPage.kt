@@ -440,48 +440,51 @@ private fun DetailContent(
             // 简介是否真的超过折叠行数：只有溢出（或已展开）才显示折叠箭头。
             var briefOverflowing by remember(item.uuid) { mutableStateOf(false) }
             val briefCollapsible = briefOverflowing || briefExpanded
-            Row(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
                         if (briefCollapsible) Modifier.clickable { briefExpanded = !briefExpanded }
                         else Modifier
-                    )
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    ),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Text(
-                    text = strings.intro,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                if (briefCollapsible) {
-                    val briefArrowRotation by animateFloatAsState(
-                        targetValue = if (briefExpanded) 90f else 0f,
-                        label = "briefArrowRotation"
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = if (briefExpanded) strings.collapse else strings.expand,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.rotate(briefArrowRotation)
+                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = strings.intro,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (briefCollapsible) {
+                            val briefArrowRotation by animateFloatAsState(
+                                targetValue = if (briefExpanded) 90f else 0f,
+                                label = "briefArrowRotation"
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = if (briefExpanded) strings.collapse else strings.expand,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.rotate(briefArrowRotation)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = brief,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = if (briefExpanded) Int.MAX_VALUE else 5,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { layout ->
+                            // 展开状态不会溢出，此时保持标记不变，避免折叠按钮消失导致无法收起。
+                            if (!briefExpanded) briefOverflowing = layout.hasVisualOverflow
+                        }
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = brief,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = if (briefExpanded) Int.MAX_VALUE else 5,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { layout ->
-                    // 展开状态不会溢出，此时保持标记不变，避免折叠按钮消失导致无法收起。
-                    if (!briefExpanded) briefOverflowing = layout.hasVisualOverflow
-                },
-                modifier = if (briefCollapsible) Modifier.clickable { briefExpanded = !briefExpanded } else Modifier
-            )
         }
 
         val browserUrl = remember(item) { itemWebUrl(item) }

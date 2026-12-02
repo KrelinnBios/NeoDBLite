@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
@@ -166,7 +167,14 @@ fun ShelfCalendar(
                             modifier = Modifier.width(pickerWidth).padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
+                                    // DropdownMenu supplies 8 dp top padding; reduce the header inset to 6 dp.
+                                    val adjustment = 2.dp.roundToPx()
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, (placeable.height - adjustment).coerceAtLeast(constraints.minHeight)) {
+                                        placeable.placeRelative(0, -adjustment)
+                                    }
+                                },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -193,7 +201,7 @@ fun ShelfCalendar(
                                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(6.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 markedMonths.chunked(columns).forEachIndexed { rowIndex, rowMonths ->
                                     key(pickYear, rowIndex) {

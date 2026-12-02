@@ -239,7 +239,7 @@ fun ItemGridCard(
 }
 
 /**
- * 书架行：封面 + 标题，然后依次是「我的评分（星 + 日期）」「我写的短评（一行）」「我的标签（按宽度单行展示）」，最底为全站评分（数字/10）。
+ * 书架行：封面 + 标题，然后依次是「我的评分（星 + 日期）」「我的标签（按宽度单行展示）」，最底为全站评分（数字/10）。
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -254,7 +254,6 @@ fun MarkRow(
     val item = mark.item ?: return
     val strings = LocalAppStrings.current
     val myGrade = mark.ratingGrade?.takeIf { it > 0 }
-    val myComment = mark.commentText?.takeIf { it.isNotBlank() }
 
     Column(modifier = modifier.fillMaxWidth()) {
         val rowModifier = Modifier
@@ -299,17 +298,6 @@ fun MarkRow(
                         )
                     }
                 }
-            }
-
-            if (myComment != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = myComment,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
 
             val myTags = if (showTags) {

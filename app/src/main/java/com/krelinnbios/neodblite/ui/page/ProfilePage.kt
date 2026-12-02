@@ -57,9 +57,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -338,11 +342,13 @@ private fun ProfileSettingsDialog(
 
                 SettingDropdownRow(
                     label = strings.language,
-                    valueLabel = strings.languageLabel(currentLanguage)
+                    valueLabel = strings.languageLabel(currentLanguage),
+                    menuLabels = AppLanguage.entries.map { strings.languageLabel(it) }
                 ) { dismiss ->
                     AppLanguage.entries.forEach { lang ->
                         DropdownMenuItem(
-                            text = { Text(strings.languageLabel(lang), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            text = { Text(strings.languageLabel(lang), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                            contentPadding = PaddingValues(horizontal = settingsMenuItemPadding),
                             onClick = { onLanguageChange(lang); dismiss() }
                         )
                     }
@@ -350,11 +356,13 @@ private fun ProfileSettingsDialog(
 
                 SettingDropdownRow(
                     label = strings.themeAppearance,
-                    valueLabel = strings.themeModeLabel(currentTheme.mode)
+                    valueLabel = strings.themeModeLabel(currentTheme.mode),
+                    menuLabels = AppThemeMode.entries.map { strings.themeModeLabel(it) }
                 ) { dismiss ->
                     AppThemeMode.entries.forEach { mode ->
                         DropdownMenuItem(
-                            text = { Text(strings.themeModeLabel(mode)) },
+                            text = { Text(strings.themeModeLabel(mode), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                            contentPadding = PaddingValues(horizontal = settingsMenuItemPadding),
                             onClick = {
                                 onThemeChange(currentTheme.copy(mode = mode))
                                 dismiss()
@@ -366,6 +374,7 @@ private fun ProfileSettingsDialog(
                 SettingDropdownRow(
                     label = strings.themeColor,
                     valueLabel = strings.themeLabel(currentTheme.color),
+                    menuLabels = AppTheme.entries.map { strings.themeLabel(it) },
                     valueLeading = { ColorDot(MaterialTheme.colorScheme.primary) }
                 ) { dismiss ->
                     AppTheme.entries.forEach { theme ->
@@ -377,11 +386,11 @@ private fun ProfileSettingsDialog(
                                     onThemeChange(currentTheme.copy(color = theme))
                                     dismiss()
                                 }
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = settingsMenuItemPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ColorDot(theme.scheme(isDark).primary)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(settingsMenuIconSpacing))
                             Text(
                                 text = strings.themeLabel(theme),
                                 style = MaterialTheme.typography.labelLarge,
@@ -472,11 +481,15 @@ private fun ProfileSettingsDialog(
     }
 }
 
+private val settingsMenuItemPadding = 12.dp
+private val settingsMenuIconSize = 14.dp
+private val settingsMenuIconSpacing = 8.dp
+
 @Composable
 private fun ColorDot(color: Color) {
     Box(
         modifier = Modifier
-            .size(14.dp)
+            .size(settingsMenuIconSize)
             .clip(CircleShape)
             .background(color)
     )
@@ -486,12 +499,29 @@ private fun ColorDot(color: Color) {
 private fun SettingDropdownRow(
     label: String,
     valueLabel: String,
+    menuLabels: List<String>,
     valueLeading: (@Composable () -> Unit)? = null,
     menuContent: @Composable (dismiss: () -> Unit) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val menuStyle = MaterialTheme.typography.labelLarge
+    val leadingWidth = if (valueLeading != null) settingsMenuIconSize + settingsMenuIconSpacing else 0.dp
+    // 与页码菜单一致：测量最长选项，再计入实际内边距和前置图标。
+    val menuWidth = remember(textMeasurer, density, menuStyle, menuLabels, leadingWidth, configuration.screenWidthDp) {
+        val textWidth = menuLabels.maxOfOrNull {
+            textMeasurer.measure(it, style = menuStyle, maxLines = 1, softWrap = false).size.width
+        } ?: 0
+        val maxWidth = (configuration.screenWidthDp.dp - 32.dp).coerceAtLeast(48.dp)
+        (with(density) { textWidth.toDp() } + settingsMenuItemPadding * 2 + leadingWidth)
+            .coerceIn(48.dp, maxWidth)
+    }
+    var anchorWidthPx by remember { mutableStateOf(0) }
+    val anchorWidth = with(density) { anchorWidthPx.toDp() }
     // 菜单项高 48 dp，菜单上下各有 8 dp 内边距。
-    val maxMenuHeight = minOf((LocalConfiguration.current.screenHeightDp * 0.45f).dp, (6 * 48 + 2 * 8).dp)
+    val maxMenuHeight = minOf((configuration.screenHeightDp * 0.45f).dp, (6 * 48 + 2 * 8).dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -508,7 +538,10 @@ private fun SettingDropdownRow(
             modifier = Modifier.weight(1f)
         )
         Box {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.onSizeChanged { anchorWidthPx = it.width },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 valueLeading?.invoke()
                 if (valueLeading != null) Spacer(Modifier.width(6.dp))
                 Text(
@@ -527,7 +560,8 @@ private fun SettingDropdownRow(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.heightIn(max = maxMenuHeight)
+                modifier = Modifier.width(menuWidth).heightIn(max = maxMenuHeight),
+                offset = DpOffset(anchorWidth - menuWidth, 0.dp)
             ) {
                 menuContent { expanded = false }
             }

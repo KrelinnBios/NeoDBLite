@@ -63,6 +63,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +72,7 @@ import com.krelinnbios.neodblite.data.model.ShelfType
 import com.krelinnbios.neodblite.data.model.Tag
 import com.krelinnbios.neodblite.data.model.Visibility
 import com.krelinnbios.neodblite.global.App
+import com.krelinnbios.neodblite.ui.i18n.AppLanguage
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import kotlinx.coroutines.launch
 import java.text.ParsePosition
@@ -264,29 +266,51 @@ fun MarkEditor(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
         ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val segmentMinWidth = ((maxWidth - 8.dp) / 2).coerceAtLeast(0.dp)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+        if (strings.uiLanguage == AppLanguage.EN) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SegmentedSlider(
                     options = ShelfType.entries,
                     selected = shelf,
                     label = { strings.shelfLabel(it, category) },
                     onSelect = { shelf = it },
-                    modifier = Modifier.widthIn(min = segmentMinWidth)
+                    modifier = Modifier.fillMaxWidth()
                 )
                 SegmentedSlider(
                     options = Visibility.entries,
                     selected = visibility,
                     label = { strings.visibilityLabel(it) },
                     onSelect = { visibility = it },
-                    modifier = Modifier.widthIn(min = segmentMinWidth)
+                    modifier = Modifier.fillMaxWidth()
                 )
+            }
+        } else {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val segmentMinWidth = ((maxWidth - 8.dp) / 2).coerceAtLeast(0.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SegmentedSlider(
+                        options = ShelfType.entries,
+                        selected = shelf,
+                        label = { strings.shelfLabel(it, category) },
+                        onSelect = { shelf = it },
+                        modifier = Modifier.widthIn(min = segmentMinWidth)
+                    )
+                    SegmentedSlider(
+                        options = Visibility.entries,
+                        selected = visibility,
+                        label = { strings.visibilityLabel(it) },
+                        onSelect = { visibility = it },
+                        modifier = Modifier.widthIn(min = segmentMinWidth)
+                    )
+                }
             }
         }
 
@@ -494,6 +518,29 @@ fun MarkEditor(
     }
 }
 
+internal fun distributeSegmentWidths(
+    naturalWidths: List<Int>,
+    minWidth: Int,
+    maxWidth: Int
+): List<Int> {
+    if (naturalWidths.isEmpty()) return emptyList()
+    val count = naturalWidths.size
+    val naturalTotal = naturalWidths.sum()
+    if (maxWidth in 0 until naturalTotal) {
+        if (maxWidth == 0) return List(count) { 0 }
+        val scaled = naturalWidths.map { (it.toLong() * maxWidth / naturalTotal).toInt() }
+        val remainder = maxWidth - scaled.sum()
+        return scaled.mapIndexed { index, w -> w + if (index < remainder) 1 else 0 }
+    }
+    val targetTotal = maxOf(naturalTotal, minWidth)
+    val extra = (targetTotal - naturalTotal).coerceAtLeast(0)
+    val baseExtra = extra / count
+    val remainder = extra % count
+    return naturalWidths.mapIndexed { index, w ->
+        w + baseExtra + if (index < remainder) 1 else 0
+    }
+}
+
 /** 紧凑滑动分段控件：点击或横向滑动均可切换选项，滑块平滑过渡到目标段。 */
 @Composable
 private fun <T> SegmentedSlider(
@@ -562,6 +609,7 @@ private fun <T> SegmentedSlider(
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.offset(y = (-0.5).dp)
                         )
                     }
@@ -573,15 +621,8 @@ private fun <T> SegmentedSlider(
             val thumbMeasurable = measurables[0]
             val itemMeasurables = measurables.drop(1)
             val naturalWidths = itemMeasurables.map { it.maxIntrinsicWidth(height) }
-            val naturalTotal = naturalWidths.sum()
-            val targetTotal = maxOf(naturalTotal, constraints.minWidth)
-            val extra = (targetTotal - naturalTotal).coerceAtLeast(0)
-            val count = itemMeasurables.size.coerceAtLeast(1)
-            val baseExtra = extra / count
-            val remainder = extra % count
-            val finalWidths = naturalWidths.mapIndexed { index, w ->
-                w + baseExtra + if (index < remainder) 1 else 0
-            }
+            val boundedMaxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
+            val finalWidths = distributeSegmentWidths(naturalWidths, constraints.minWidth, boundedMaxWidth)
             val itemPlaceables = itemMeasurables.mapIndexed { index, measurable ->
                 measurable.measure(Constraints.fixed(finalWidths[index].coerceAtLeast(0), height))
             }

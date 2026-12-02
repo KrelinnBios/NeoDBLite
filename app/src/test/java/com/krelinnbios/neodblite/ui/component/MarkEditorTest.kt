@@ -279,6 +279,31 @@ class MarkEditorTest {
         }
     }
 
+    @Test
+    fun distributeSegmentWidthsExpandsEvenlyWhenContainerHasRoom() {
+        val widths = distributeSegmentWidths(
+            naturalWidths = listOf(40, 50, 60),
+            minWidth = 200,
+            maxWidth = 300
+        )
+
+        assertEquals(listOf(57, 67, 76), widths)
+        assertEquals(200, widths.sum())
+    }
+
+    @Test
+    fun distributeSegmentWidthsScalesDownWithinNarrowBounds() {
+        val widths = distributeSegmentWidths(
+            naturalWidths = listOf(120, 150, 90),
+            minWidth = 0,
+            maxWidth = 242
+        )
+
+        assertEquals(242, widths.sum())
+        assertTrue(widths[1] > widths[0] && widths[0] > widths[2])
+        assertEquals(listOf(0, 0, 0), distributeSegmentWidths(listOf(40, 50, 60), minWidth = 0, maxWidth = 0))
+    }
+
     private fun markDraft(createdTime: String?) = MarkDraft(
         shelf = ShelfType.COMPLETE,
         grade = 0,

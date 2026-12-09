@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -36,6 +38,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -254,6 +257,12 @@ fun MarkEditor(
     }
 
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.76f).dp
+    val imeDensity = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    // 软键盘顶起弹层时隐藏底部按钮，避免按钮贴在键盘上方并裁切表单；按底部 inset > 0 判断以兼容悬浮键盘。
+    val isImeVisible by remember(imeDensity, imeInsets) {
+        derivedStateOf { imeInsets.getBottom(imeDensity) > 0 }
+    }
     val moduleSpacing = 14.dp
     // Material 3 为浮动标签和触控区域预留了空间，模块间距按控件可见边缘计算。
     val fieldTopInset = with(LocalDensity.current) { 8.sp.toDp() }
@@ -501,57 +510,59 @@ fun MarkEditor(
         }
         }
 
-        Spacer(Modifier.height((moduleSpacing - switchInset - buttonInset).coerceAtLeast(0.dp)))
-        val submitSave: () -> Unit = {
-            val createdTime = if (specifyDate) markDateToCreatedTime(formatMarkDateInput(selectedDate.text)) else null
-            if (specifyDate && (createdTime == null || markDateInputHasWarning(selectedDate.text))) {
-                dateError = true
-            } else if (hasInvalidMarkTagInput(tagsTextValue.text)) {
-                tagError = true
-            } else {
-                onSave(
-                    MarkDraft(
-                        shelf = shelf,
-                        grade = grade,
-                        comment = comment,
-                        visibility = visibility,
-                        tags = parseMarkTags(tagsTextValue.text),
-                        shareToFediverse = shareToFediverse,
-                        createdTime = createdTime
+        if (!isImeVisible) {
+            Spacer(Modifier.height((moduleSpacing - switchInset - buttonInset).coerceAtLeast(0.dp)))
+            val submitSave: () -> Unit = {
+                val createdTime = if (specifyDate) markDateToCreatedTime(formatMarkDateInput(selectedDate.text)) else null
+                if (specifyDate && (createdTime == null || markDateInputHasWarning(selectedDate.text))) {
+                    dateError = true
+                } else if (hasInvalidMarkTagInput(tagsTextValue.text)) {
+                    tagError = true
+                } else {
+                    onSave(
+                        MarkDraft(
+                            shelf = shelf,
+                            grade = grade,
+                            comment = comment,
+                            visibility = visibility,
+                            tags = parseMarkTags(tagsTextValue.text),
+                            shareToFediverse = shareToFediverse,
+                            createdTime = createdTime
+                        )
                     )
-                )
-            }
-        }
-        if (hasExisting) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(moduleSpacing)
-            ) {
-                OutlinedButton(
-                    onClick = onDelete,
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f),
-                    shape = CircleShape
-                ) {
-                    Text(strings.deleteMark)
                 }
+            }
+            if (hasExisting) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(moduleSpacing)
+                ) {
+                    OutlinedButton(
+                        onClick = onDelete,
+                        enabled = !saving,
+                        modifier = Modifier.weight(1f),
+                        shape = CircleShape
+                    ) {
+                        Text(strings.deleteMark)
+                    }
+                    Button(
+                        enabled = !saving,
+                        shape = CircleShape,
+                        onClick = submitSave,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(strings.saveMark)
+                    }
+                }
+            } else {
                 Button(
                     enabled = !saving,
                     shape = CircleShape,
                     onClick = submitSave,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(strings.saveMark)
                 }
-            }
-        } else {
-            Button(
-                enabled = !saving,
-                shape = CircleShape,
-                onClick = submitSave,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(strings.saveMark)
             }
         }
     }

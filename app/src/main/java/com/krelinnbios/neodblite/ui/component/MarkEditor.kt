@@ -253,8 +253,8 @@ fun MarkEditor(
         }
     }
 
-    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.76f).dp
-    val moduleSpacing = 14.dp
+    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.85f).dp
+    val moduleSpacing = 20.dp
     // Material 3 为浮动标签和触控区域预留了空间，模块间距按控件可见边缘计算。
     val fieldTopInset = with(LocalDensity.current) { 8.sp.toDp() }
     val fieldSpacing = (moduleSpacing - fieldTopInset).coerceAtLeast(0.dp)
@@ -519,7 +519,7 @@ fun MarkEditor(
         if (hasExisting) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(moduleSpacing)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 OutlinedButton(
                     onClick = onDelete,

@@ -122,13 +122,13 @@ fun AppToastHost(modifier: Modifier = Modifier) {
             visible = true
             delay(event.durationMillis)
             visible = false
-            delay(180L)
+            delay(220L)
             if (displayedEvent?.id == event.id) displayedEvent = null
         }
     }
 
     val event = displayedEvent
-    if (visible && event != null) {
+    if (event != null) {
         Dialog(
             onDismissRequest = {},
             properties = DialogProperties(
@@ -137,11 +137,15 @@ fun AppToastHost(modifier: Modifier = Modifier) {
                 usePlatformDefaultWidth = false
             )
         ) {
-            // Toast 需要浮在应用内其它 Dialog 之上，但不应再给页面增加一层遮罩。
+            // Toast 需要浮在应用内其它 Dialog 之上，但不应再给页面增加一层遮罩或拦截触摸/焦点。
             val window = (LocalView.current.parent as? DialogWindowProvider)?.window
             SideEffect {
                 window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 window?.setDimAmount(0f)
+                window?.addFlags(
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                )
             }
             Box(
                 modifier = modifier
@@ -150,10 +154,10 @@ fun AppToastHost(modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.BottomCenter
             ) {
                 AnimatedVisibility(
-                    visible = true,
+                    visible = visible,
                     enter = fadeIn(animationSpec = tween(200)) +
                         slideInVertically(initialOffsetY = { 30 }),
-                    exit = fadeOut(animationSpec = tween(500)),
+                    exit = fadeOut(animationSpec = tween(200)),
                     modifier = Modifier
                         .padding(WindowInsets.navigationBars.asPaddingValues())
                         .padding(start = 24.dp, end = 24.dp, bottom = 28.dp)

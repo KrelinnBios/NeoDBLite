@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.krelinnbios.neodblite.data.model.Category
 import com.krelinnbios.neodblite.data.model.ItemBrief
 import com.krelinnbios.neodblite.ui.UiState
+import com.krelinnbios.neodblite.ui.component.AppToast
 import com.krelinnbios.neodblite.ui.component.EmptyBox
 import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.ItemGridCard
@@ -107,6 +108,14 @@ fun DiscoverPage(
         }
     }
 
+    val selectFeedWithHint: (DiscoverFeed, String) -> Unit = { target, label ->
+        val switched = feed != target
+        discoverVM.selectFeed(target)
+        if (switched) {
+            AppToast.show(label, durationMillis = 1_200L)
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         // 折叠后的单行顶栏：左右边距与下方海报网格（12dp）对齐，放得下时均匀铺开，窄屏时保持固定间距横向滚动。
         Row(
@@ -126,7 +135,7 @@ fun DiscoverPage(
                         icon = Icons.Filled.LocalFireDepartment,
                         contentDescription = strings.trendingNow,
                         selected = feed == DiscoverFeed.TrendingNow,
-                        onClick = { discoverVM.selectFeed(DiscoverFeed.TrendingNow) }
+                        onClick = { selectFeedWithHint(DiscoverFeed.TrendingNow, strings.trendingNow) }
                     )
                 }
                 item {
@@ -134,15 +143,16 @@ fun DiscoverPage(
                         icon = Icons.Filled.AutoAwesome,
                         contentDescription = strings.forYou,
                         selected = feed == DiscoverFeed.ForYou,
-                        onClick = { discoverVM.selectFeed(DiscoverFeed.ForYou) }
+                        onClick = { selectFeedWithHint(DiscoverFeed.ForYou, strings.forYou) }
                     )
                 }
                 items(discoverCategories) { cat ->
+                    val label = strings.categoryLabel(cat)
                     DiscoverIconTab(
                         icon = categoryIcon(cat),
-                        contentDescription = strings.categoryLabel(cat),
+                        contentDescription = label,
                         selected = feed == DiscoverFeed.CategoryFeed(cat),
-                        onClick = { discoverVM.selectFeed(DiscoverFeed.CategoryFeed(cat)) }
+                        onClick = { selectFeedWithHint(DiscoverFeed.CategoryFeed(cat), label) }
                     )
                 }
             }

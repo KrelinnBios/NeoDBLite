@@ -439,17 +439,21 @@ private fun DetailContent(
             var briefOverflowing by remember(item.uuid) { mutableStateOf(false) }
             val briefCollapsible = briefOverflowing || briefExpanded
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (briefCollapsible) Modifier.clickable { briefExpanded = !briefExpanded }
-                        else Modifier
-                    ),
+                modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (briefCollapsible) Modifier.clickable { briefExpanded = !briefExpanded }
+                                else Modifier
+                            )
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = strings.intro,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -469,7 +473,7 @@ private fun DetailContent(
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = brief,
                         style = MaterialTheme.typography.bodyMedium,

@@ -54,6 +54,8 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 
+private const val AFDIAN_SUPPORT_URL = "https://ifdian.net/a/krelinnbios"
+
 @Composable
 fun SupportProjectDialog(onDismiss: () -> Unit) {
     val strings = LocalAppStrings.current
@@ -116,6 +118,11 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                         }
                 )
                 Text(strings.wechatScanInstruction)
+                TextButton(
+                    onClick = { Browser.open(context, AFDIAN_SUPPORT_URL) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    shape = CircleShape
+                ) { Text(strings.supportOnAfdian) }
             }
         },
         confirmButton = {

@@ -15,16 +15,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -107,10 +114,12 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                 Text(strings.supportMessage)
                 SupportMethodRow(
                     title = strings.supportOnAfdian,
+                    icon = Icons.Outlined.Bolt,
                     onClick = { Browser.open(context, AFDIAN_SUPPORT_URL) }
                 )
                 SupportMethodRow(
                     title = strings.supportOnWeChat,
+                    icon = Icons.Outlined.Forum,
                     expanded = showWeChatCode,
                     onClick = { showWeChatCode = !showWeChatCode }
                 )
@@ -154,6 +163,7 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
 @Composable
 private fun SupportMethodRow(
     title: String,
+    icon: ImageVector,
     onClick: () -> Unit,
     expanded: Boolean = false
 ) {
@@ -169,6 +179,16 @@ private fun SupportMethodRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Surface(
+                modifier = Modifier.size(32.dp),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+            }
             Text(
                 title,
                 modifier = Modifier.weight(1f),

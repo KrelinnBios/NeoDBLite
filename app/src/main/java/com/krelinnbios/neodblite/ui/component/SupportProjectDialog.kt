@@ -107,7 +107,6 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                 Text(strings.supportMessage)
                 SupportMethodRow(
                     title = strings.supportOnAfdian,
-                    summary = strings.supportAfdianSummary,
                     onClick = { Browser.open(context, AFDIAN_SUPPORT_URL) }
                 )
                 SupportMethodRow(
@@ -156,7 +155,6 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
 private fun SupportMethodRow(
     title: String,
     onClick: () -> Unit,
-    summary: String? = null,
     expanded: Boolean = false
 ) {
     Surface(
@@ -171,10 +169,12 @@ private fun SupportMethodRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall)
-            }
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Text(
                 text = if (expanded) "⌄" else "›",
                 modifier = Modifier.clearAndSetSemantics {},

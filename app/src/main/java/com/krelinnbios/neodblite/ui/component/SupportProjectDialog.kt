@@ -16,14 +16,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,12 +58,15 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 
+private const val AFDIAN_SUPPORT_URL = "https://ifdian.net/a/krelinnbios"
+
 @Composable
 fun SupportProjectDialog(onDismiss: () -> Unit) {
     val strings = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var savingCode by remember { mutableStateOf(false) }
+    var showWeChatCode by remember { mutableStateOf(false) }
 
     val saveCode: () -> Unit = {
         if (!savingCode) {
@@ -98,24 +105,35 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(strings.supportMessage)
-                Image(
-                    painter = painterResource(R.drawable.appreciation_code),
-                    contentDescription = strings.wechatAppreciationCode,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .widthIn(max = 240.dp)
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .clip(MaterialTheme.shapes.small)
-                        .pointerInput(Unit) { detectTapGestures(onLongPress = { onSaveCode() }) }
-                        .semantics {
-                            onLongClick(label = strings.saveImage) {
-                                onSaveCode()
-                                true
-                            }
-                        }
+                SupportMethodRow(
+                    title = strings.supportOnAfdian,
+                    onClick = { Browser.open(context, AFDIAN_SUPPORT_URL) }
                 )
-                Text(strings.wechatScanInstruction)
+                SupportMethodRow(
+                    title = strings.supportOnWeChat,
+                    expanded = showWeChatCode,
+                    onClick = { showWeChatCode = !showWeChatCode }
+                )
+                if (showWeChatCode) {
+                    Image(
+                        painter = painterResource(R.drawable.appreciation_code),
+                        contentDescription = strings.wechatAppreciationCode,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .widthIn(max = 240.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(MaterialTheme.shapes.small)
+                            .pointerInput(Unit) { detectTapGestures(onLongPress = { onSaveCode() }) }
+                            .semantics {
+                                onLongClick(label = strings.saveImage) {
+                                    onSaveCode()
+                                    true
+                                }
+                            }
+                    )
+                    Text(strings.wechatScanInstruction)
+                }
             }
         },
         confirmButton = {
@@ -131,6 +149,40 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
             ) { Text(strings.close) }
         }
     )
+}
+
+@Composable
+private fun SupportMethodRow(
+    title: String,
+    onClick: () -> Unit,
+    expanded: Boolean = false
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = if (expanded) "⌄" else "›",
+                modifier = Modifier.clearAndSetSemantics {},
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+    }
 }
 
 private fun saveAppreciationCode(context: Context) {

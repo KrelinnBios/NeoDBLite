@@ -12,6 +12,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,10 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -114,12 +114,12 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                 Text(strings.supportMessage)
                 SupportMethodRow(
                     title = strings.supportOnAfdian,
-                    icon = Icons.Outlined.Bolt,
+                    icon = R.drawable.ic_support_afdian,
                     onClick = { Browser.open(context, AFDIAN_SUPPORT_URL) }
                 )
                 SupportMethodRow(
                     title = strings.supportOnWeChat,
-                    icon = Icons.Outlined.Forum,
+                    icon = R.drawable.ic_support_wechat,
                     expanded = showWeChatCode,
                     onClick = { showWeChatCode = !showWeChatCode }
                 )
@@ -163,10 +163,16 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
 @Composable
 private fun SupportMethodRow(
     title: String,
-    icon: ImageVector,
+    @DrawableRes icon: Int,
     onClick: () -> Unit,
     expanded: Boolean = false
 ) {
+    // Match the PrismSelf support icons in both app themes.
+    val iconColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Color(0xFF43B88C)
+    } else {
+        Color(0xFF2B7A62)
+    }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -181,12 +187,12 @@ private fun SupportMethodRow(
         ) {
             Surface(
                 modifier = Modifier.size(32.dp),
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                shape = RoundedCornerShape(9.dp),
+                color = iconColor.copy(alpha = 0.13f),
+                contentColor = iconColor
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(19.dp))
                 }
             }
             Text(

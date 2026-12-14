@@ -112,7 +112,6 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                 )
                 SupportMethodRow(
                     title = strings.supportOnWeChat,
-                    summary = if (showWeChatCode) strings.hideWeChatCode else strings.supportWeChatSummary,
                     expanded = showWeChatCode,
                     onClick = { showWeChatCode = !showWeChatCode }
                 )
@@ -156,8 +155,8 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
 @Composable
 private fun SupportMethodRow(
     title: String,
-    summary: String,
     onClick: () -> Unit,
+    summary: String? = null,
     expanded: Boolean = false
 ) {
     Surface(
@@ -174,7 +173,7 @@ private fun SupportMethodRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text(summary, style = MaterialTheme.typography.bodySmall)
+                if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall)
             }
             Text(
                 text = if (expanded) "⌄" else "›",

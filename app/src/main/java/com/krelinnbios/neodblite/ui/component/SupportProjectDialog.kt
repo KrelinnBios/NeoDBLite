@@ -13,7 +13,6 @@ import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -45,13 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -172,12 +164,7 @@ private fun SupportMethodRow(
     onClick: () -> Unit,
     expanded: Boolean = false
 ) {
-    // Match the PrismSelf support icons in both app themes.
-    val iconColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
-        Color(0xFF43B88C)
-    } else {
-        Color(0xFF2B7A62)
-    }
+    val iconColor = MaterialTheme.colorScheme.primary
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -206,19 +193,7 @@ private fun SupportMethodRow(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            val chevronColor = MaterialTheme.colorScheme.primary
-            Canvas(Modifier.size(16.dp).rotate(if (expanded) 90f else 0f)) {
-                val chevron = Path().apply {
-                    moveTo(size.width * 0.375f, size.height * 0.25f)
-                    lineTo(size.width * 0.625f, size.height * 0.5f)
-                    lineTo(size.width * 0.375f, size.height * 0.75f)
-                }
-                drawPath(
-                    path = chevron,
-                    color = chevronColor,
-                    style = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
-            }
+            DisclosureArrow(expanded = expanded)
         }
     }
 }

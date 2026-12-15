@@ -1,7 +1,6 @@
 package com.krelinnbios.neodblite.ui.page
 
 import com.krelinnbios.neodblite.ui.component.centeredControlLabel
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.Layout
@@ -78,6 +75,7 @@ import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.component.AppToast
 import com.krelinnbios.neodblite.ui.component.CoverImage
+import com.krelinnbios.neodblite.ui.component.DisclosureArrow
 import com.krelinnbios.neodblite.ui.component.ErrorBox
 import com.krelinnbios.neodblite.ui.component.LoadingBox
 import com.krelinnbios.neodblite.ui.component.MarkDraft
@@ -461,15 +459,9 @@ private fun DetailContent(
                             modifier = Modifier.weight(1f)
                         )
                         if (briefCollapsible) {
-                            val briefArrowRotation by animateFloatAsState(
-                                targetValue = if (briefExpanded) 90f else 0f,
-                                label = "briefArrowRotation"
-                            )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = if (briefExpanded) strings.collapse else strings.expand,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.rotate(briefArrowRotation)
+                            DisclosureArrow(
+                                expanded = briefExpanded,
+                                contentDescription = if (briefExpanded) strings.collapse else strings.expand
                             )
                         }
                     }
@@ -656,10 +648,6 @@ private fun MyMarkBlock(
                         MarkHeaderContent(cat = cat, shelf = shelf, grade = grade, date = date)
                     }
                 }
-                val commentArrowRotation by animateFloatAsState(
-                    targetValue = if (commentExpanded) 90f else 0f,
-                    label = "commentArrowRotation"
-                )
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -669,11 +657,9 @@ private fun MyMarkBlock(
                         .padding(start = 12.dp, top = touchPadding, bottom = touchPadding),
                     contentAlignment = Alignment.CenterEnd
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = if (commentExpanded) strings.collapse else strings.expand,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.rotate(commentArrowRotation)
+                    DisclosureArrow(
+                        expanded = commentExpanded,
+                        contentDescription = if (commentExpanded) strings.collapse else strings.expand
                     )
                 }
             }

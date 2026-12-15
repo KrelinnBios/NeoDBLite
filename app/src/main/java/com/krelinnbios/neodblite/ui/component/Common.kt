@@ -1,5 +1,10 @@
 package com.krelinnbios.neodblite.ui.component
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.SolidColor
@@ -156,6 +161,47 @@ fun EmptyBox(message: String, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium
         )
     }
+}
+
+private val CenteredKeyboardArrowRight: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "CenteredKeyboardArrowRight",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+        autoMirror = true
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(8.295f, 16.59f)
+            lineTo(12.875f, 12.0f)
+            lineTo(8.295f, 7.41f)
+            lineTo(9.705f, 6.0f)
+            lineTo(15.705f, 12.0f)
+            lineTo(9.705f, 18.0f)
+            close()
+        }
+    }.build()
+}
+
+/** 通用的行尾展开/进入箭头，默认向右，展开时以几何中心平滑旋转向下，避免上下偏移。 */
+@Composable
+fun DisclosureArrow(
+    modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    contentDescription: String? = null,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        label = "disclosureArrowRotation"
+    )
+    Icon(
+        imageVector = CenteredKeyboardArrowRight,
+        contentDescription = contentDescription,
+        tint = tint,
+        modifier = modifier.rotate(rotation)
+    )
 }
 
 /** 封面图，固定圆角与占位底色。 */

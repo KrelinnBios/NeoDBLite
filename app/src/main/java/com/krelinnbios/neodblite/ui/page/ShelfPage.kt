@@ -53,10 +53,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -97,6 +100,7 @@ fun ShelfPage(
     onOpenItem: (ItemBrief) -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val tagItemsVM: TagItemsViewModel = viewModel()
 
     val shelfType by shelfVM.shelfType.collectAsState()
@@ -278,7 +282,11 @@ fun ShelfPage(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = { showSearch = !showSearch }) {
+                IconButton(onClick = {
+                    val next = !showSearch
+                    showSearch = next
+                    if (!next) keyboard?.hide()
+                }) {
                     Icon(
                         imageVector = Icons.Filled.Search,
                         contentDescription = null,
@@ -290,7 +298,12 @@ fun ShelfPage(
         }
         if (showSearch) {
             var searchFocused by remember { mutableStateOf(false) }
+            val focusRequester = remember { FocusRequester() }
             val colors = MaterialTheme.colorScheme
+            LaunchedEffect(Unit) {
+                focusRequester.requestFocus()
+                keyboard?.show()
+            }
             SearchFieldSurface(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 focused = searchFocused
@@ -306,10 +319,14 @@ fun ShelfPage(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 12.dp)
+                            .focusRequester(focusRequester)
                             .onFocusChanged { searchFocused = it.isFocused }
                     )
                     if (searchQuery.text.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = TextFieldValue("") }) {
+                        IconButton(onClick = {
+                            searchQuery = TextFieldValue("")
+                            focusRequester.requestFocus()
+                        }) {
                             Icon(
                                 Icons.Filled.Close,
                                 contentDescription = strings.clearInput,

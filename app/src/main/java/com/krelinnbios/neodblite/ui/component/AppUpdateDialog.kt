@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
 import com.krelinnbios.neodblite.util.AppDownloadProgress
 import com.krelinnbios.neodblite.util.AppUpdateInfo
@@ -53,22 +50,11 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
     var failureMessage by remember(info.versionName) { mutableStateOf("") }
     var downloadProgress by remember(info.versionName) { mutableStateOf<AppDownloadProgress?>(null) }
 
-    AlertDialog(
+    NeoDBAlertDialog(
         onDismissRequest = {
             if (state != UpdateDownloadState.DOWNLOADING) onDismiss()
         },
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurface,
-        // 对齐 YamiboReaderLite 的弹窗标题视觉：Yamibo 在主题里把 headlineSmall 定为
-        // 18sp/SemiBold，本项目用 Material3 默认排版（24sp），故在此局部指定同样的字号字重。
-        title = {
-            Text(
-                text = "${strings.newVersionPrefix}${info.versionName}",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
+        title = { Text("${strings.newVersionPrefix}${info.versionName}") },
         text = {
             Column(
                 modifier = Modifier
@@ -200,18 +186,9 @@ fun AppUpdateDialog(info: AppUpdateInfo, onDismiss: () -> Unit) {
 fun AppUpdateFailureDialog(reason: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
-    AlertDialog(
+    NeoDBAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurface,
-        title = {
-            Text(
-                text = strings.checkUpdateFailed,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
+        title = { Text(strings.checkUpdateFailed) },
         text = { Text("$reason\n\n${strings.openDownloadPageHint}") },
         confirmButton = {
             Button(

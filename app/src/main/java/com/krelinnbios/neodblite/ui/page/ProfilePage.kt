@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import com.krelinnbios.neodblite.ui.component.NeoDBAlertDialog
+import com.krelinnbios.neodblite.ui.component.NeoDBDialogTextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -63,8 +64,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.krelinnbios.neodblite.BuildConfig
 import com.krelinnbios.neodblite.data.model.Collection
@@ -310,26 +309,13 @@ private fun ProfileSettingsDialog(
         mutableStateOf(AppUpdateManager.isAutoUpdateEnabled(context))
     }
 
-    Dialog(
+    NeoDBAlertDialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(0.88f),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
+        title = { Text(strings.navSettings) },
+        text = {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             ) {
-                Text(
-                    text = strings.navSettings,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(8.dp))
-
                 SettingDropdownRow(
                     label = strings.language,
                     valueLabel = strings.languageLabel(currentLanguage),
@@ -428,10 +414,12 @@ private fun ProfileSettingsDialog(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
 
                 ClickRow(title = strings.logout) { showLogoutConfirm = true }
-                ClickRow(title = strings.close) { onDismiss() }
             }
+        },
+        confirmButton = {
+            NeoDBDialogTextButton(onClick = onDismiss) { Text(strings.close) }
         }
-    }
+    )
 
     updateInfo?.let { info ->
         AppUpdateDialog(info = info, onDismiss = { updateInfo = null })
@@ -446,13 +434,12 @@ private fun ProfileSettingsDialog(
     }
 
     if (showLogoutConfirm) {
-        AlertDialog(
+        NeoDBAlertDialog(
             onDismissRequest = { showLogoutConfirm = false },
             title = { Text(strings.logoutTitle) },
             text = { Text(strings.logoutMessage) },
             confirmButton = {
-                TextButton(
-                    shape = CircleShape,
+                NeoDBDialogTextButton(
                     onClick = {
                         showLogoutConfirm = false
                         onDismiss()

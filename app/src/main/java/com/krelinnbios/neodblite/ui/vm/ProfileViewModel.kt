@@ -11,6 +11,7 @@ import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.global.MarkEventBus
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.friendlyMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 
 data class FeaturedCollectionTarget(
     val collection: Collection,
@@ -42,6 +44,7 @@ class ProfileViewModel : ViewModel() {
 
     private var boundUser: NeoUser? = null
     private var boundHost: String = ""
+    private var fetchJob: Job? = null
 
     fun bind(user: NeoUser, host: String) {
         val changed = boundUser != user || boundHost != host
@@ -53,8 +56,9 @@ class ProfileViewModel : ViewModel() {
     }
 
     fun load() {
+        fetchJob?.cancel()
         _state.value = UiState.Loading
-        viewModelScope.launch { fetch() }
+        fetchJob = viewModelScope.launch { fetch() }
     }
 
     fun refresh() {
@@ -66,22 +70,28 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
-    private suspend fun fetch(keepOnError: Boolean = false) {
+    private suspend fun fetch(keepOnError: Boolean = false) = supervisorScope {
         val user = boundUser
         val host = boundHost
-        val bio = user?.let { currentUser ->
-            val fromPage = if (host.isNotBlank()) {
-                repo.profileBio(currentUser, host).getOrNull()
-            } else null
-            fromPage?.takeIf { it.isNotBlank() } ?: currentUser.bioText
+        val bioDeferred = async {
+            user?.let { currentUser ->
+                val fromPage = if (host.isNotBlank()) {
+                    repo.profileBio(currentUser, host).getOrNull()
+                } else null
+                fromPage?.takeIf { it.isNotBlank() } ?: currentUser.bioText
+            }
+        }
+        val targetsDeferred = async { loadTargets() }
+        val shelfDeferreds = ShelfType.entries.associateWith { type ->
+            async { repo.shelf(type, null, 1) }
         }
 
         val counts = linkedMapOf<ShelfType, Int>()
         var recent: List<ItemBrief> = emptyList()
         var lastError: Throwable? = null
 
-        for (type in ShelfType.entries) {
-            repo.shelf(type, null, 1)
+        for ((type, deferred) in shelfDeferreds) {
+            deferred.await()
                 .onSuccess { paged ->
                     counts[type] = paged.count
                     if (type == ShelfType.COMPLETE) {
@@ -93,11 +103,14 @@ class ProfileViewModel : ViewModel() {
 
         val error = lastError
         if (counts.isEmpty() && error != null) {
+            bioDeferred.cancel()
+            targetsDeferred.cancel()
             if (!keepOnError || _state.value !is UiState.Success) {
                 _state.value = UiState.Error(error.friendlyMessage())
             }
         } else {
-            val targets = loadTargets()
+            val bio = bioDeferred.await()
+            val targets = targetsDeferred.await()
             _state.value = UiState.Success(ProfileStats(counts, recent, bio, targets))
         }
     }

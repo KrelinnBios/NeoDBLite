@@ -43,12 +43,17 @@ class ShelfViewModel : ViewModel() {
     private val _categoryCounts = MutableStateFlow<Map<Category, Int>>(emptyMap())
     val categoryCounts: StateFlow<Map<Category, Int>> = _categoryCounts.asStateFlow()
 
+    private var initialized = false
     private var tagsJob: Job? = null
+    private var categoryCountsJob: Job? = null
+    private var categoryCountsLoadingType: ShelfType? = null
+    private val categoryCountsCache = mutableMapOf<ShelfType, Map<Category, Int>>()
     private val tagCounts = mutableMapOf<Pair<ShelfType, Category?>, Map<String, Int>>()
 
-    init {
+    fun ensureLoaded() {
+        if (initialized) return
+        initialized = true
         loadShelf()
-        loadCategoryCounts()
     }
 
     fun closeTagMenu() {
@@ -75,13 +80,7 @@ class ShelfViewModel : ViewModel() {
                             repo.shelf(type, category, number).getOrThrow()
                         }
                     }
-                    val tags = mutableListOf<Tag>()
-                    var page = 1
-                    do {
-                        val result = repo.myTags(page).getOrThrow()
-                        tags.addAll(result.data)
-                        page++
-                    } while (page <= result.pages)
+                    val tags = repo.allMyTags().getOrThrow()
 
                     val sorted = tags.filter { !it.uuid.isNullOrBlank() && it.bestTitle.isNotBlank() }
                         .sortedBy { it.bestTitle }
@@ -106,9 +105,18 @@ class ShelfViewModel : ViewModel() {
         }
     }
 
-    private fun loadCategoryCounts() {
+    fun loadCategoryCounts(force: Boolean = false) {
         val type = _shelfType.value
-        viewModelScope.launch {
+        if (!force) {
+            categoryCountsCache[type]?.let {
+                _categoryCounts.value = it
+                return
+            }
+            if (categoryCountsJob?.isActive == true && categoryCountsLoadingType == type) return
+        }
+        categoryCountsJob?.cancel()
+        categoryCountsLoadingType = type
+        categoryCountsJob = viewModelScope.launch {
             val counts = Category.entries
                 .map { category ->
                     async { category to repo.shelf(type, category, 1).getOrNull()?.count }
@@ -116,21 +124,35 @@ class ShelfViewModel : ViewModel() {
                 .awaitAll()
                 .mapNotNull { (category, count) -> count?.let { category to it } }
                 .toMap()
+            if (counts.size == Category.entries.size) {
+                categoryCountsCache[type] = counts
+            }
             if (_shelfType.value == type) _categoryCounts.value = counts
+            if (categoryCountsLoadingType == type) categoryCountsLoadingType = null
         }
     }
 
     fun refresh() {
-        pagination.refresh()
+        categoryCountsCache.clear()
+        categoryCountsJob?.cancel()
+        categoryCountsLoadingType = null
+        _categoryCounts.value = emptyMap()
+        repo.invalidateTagsCache()
         invalidateTagCounts()
-        loadCategoryCounts()
+        if (initialized) pagination.refresh()
     }
 
     fun selectShelf(type: ShelfType) {
-        if (_shelfType.value == type) return
+        if (initialized && _shelfType.value == type) return
+        val changed = _shelfType.value != type
+        initialized = true
         _shelfType.value = type
+        if (changed) {
+            categoryCountsJob?.cancel()
+            categoryCountsLoadingType = null
+            _categoryCounts.value = categoryCountsCache[type].orEmpty()
+        }
         loadShelf()
-        loadCategoryCounts()
     }
 
     fun selectCategory(category: Category?) {

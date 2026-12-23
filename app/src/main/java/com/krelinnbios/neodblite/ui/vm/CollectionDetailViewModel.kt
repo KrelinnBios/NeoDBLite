@@ -8,6 +8,7 @@ import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.global.MarkEventBus
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.friendlyMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,7 @@ class CollectionDetailViewModel : ViewModel() {
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
     private var loadedUuid: String? = null
+    private var loadJob: Job? = null
     private var page = 1
     private var pages = 1
     private val accumulated = mutableListOf<CollectionItem>()
@@ -53,31 +55,36 @@ class CollectionDetailViewModel : ViewModel() {
     }
 
     fun load(uuid: String) {
+        loadJob?.cancel()
         page = 1
         accumulated.clear()
         _collection.value = null
         _liked.value = false
         _featured.value = false
         _state.value = UiState.Loading
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             launch {
                 repo.featuredCollectionStats(uuid).onSuccess { _featured.value = it != null }
             }
-            repo.collection(uuid).onSuccess { collection ->
-                _collection.value = collection
-                collection.postId?.let { postId ->
-                    launch {
-                        repo.collectionLiked(postId).onSuccess { _liked.value = it }
+            launch {
+                repo.collection(uuid).onSuccess { collection ->
+                    _collection.value = collection
+                    collection.postId?.let { postId ->
+                        launch {
+                            repo.collectionLiked(postId).onSuccess { _liked.value = it }
+                        }
                     }
                 }
             }
-            repo.collectionItems(uuid, page)
-                .onSuccess {
-                    pages = it.pages
-                    accumulated.addAll(it.data)
-                    _state.value = UiState.Success(accumulated.toList())
-                }
-                .onFailure { _state.value = UiState.Error(it.friendlyMessage()) }
+            launch {
+                repo.collectionItems(uuid, page)
+                    .onSuccess {
+                        pages = it.pages
+                        accumulated.addAll(it.data)
+                        _state.value = UiState.Success(accumulated.toList())
+                    }
+                    .onFailure { _state.value = UiState.Error(it.friendlyMessage()) }
+            }
         }
     }
 

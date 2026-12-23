@@ -32,6 +32,7 @@ class DiscoverViewModel : ViewModel() {
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    private val feedCache = mutableMapOf<DiscoverFeed, List<ItemBrief>>()
     private var loadJob: Job? = null
 
     init {
@@ -39,13 +40,17 @@ class DiscoverViewModel : ViewModel() {
     }
 
     /** 下拉刷新：保留当前列表，仅在成功后整体替换；失败不清空已有内容。 */
-    fun refresh() {
+    fun refresh(clearCache: Boolean = false) {
+        if (clearCache) feedCache.clear()
         if (_refreshing.value) return
         val targetFeed = _feed.value
         _refreshing.value = true
         viewModelScope.launch {
             loadData(targetFeed)
-                .onSuccess { if (_feed.value == targetFeed) _state.value = UiState.Success(it) }
+                .onSuccess {
+                    feedCache[targetFeed] = it
+                    if (_feed.value == targetFeed) _state.value = UiState.Success(it)
+                }
                 .onFailure {
                     if (_feed.value == targetFeed && _state.value !is UiState.Success) {
                         _state.value = UiState.Error(it.friendlyMessage())
@@ -58,7 +63,13 @@ class DiscoverViewModel : ViewModel() {
     fun selectFeed(feed: DiscoverFeed) {
         if (_feed.value == feed && _state.value is UiState.Success) return
         _feed.value = feed
-        load(feed)
+        val cached = feedCache[feed]
+        if (cached != null) {
+            loadJob?.cancel()
+            _state.value = UiState.Success(cached)
+        } else {
+            load(feed)
+        }
     }
 
     fun load(feed: DiscoverFeed = _feed.value) {
@@ -66,7 +77,10 @@ class DiscoverViewModel : ViewModel() {
         _state.value = UiState.Loading
         loadJob = viewModelScope.launch {
             loadData(feed)
-                .onSuccess { if (_feed.value == feed) _state.value = UiState.Success(it) }
+                .onSuccess {
+                    feedCache[feed] = it
+                    if (_feed.value == feed) _state.value = UiState.Success(it)
+                }
                 .onFailure { if (_feed.value == feed) _state.value = UiState.Error(it.friendlyMessage()) }
         }
     }

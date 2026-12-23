@@ -126,6 +126,9 @@ fun ShelfPage(
             shelfVM.invalidateTagCounts()
         }
     }
+    LaunchedEffect(shelfVM) {
+        shelfVM.ensureLoaded()
+    }
     LaunchedEffect(toast) {
         toast?.let {
             AppToast.show(it)
@@ -178,6 +181,9 @@ fun ShelfPage(
                 contentAlignment = Alignment.Center
             ) {
                 var catExpanded by remember { mutableStateOf(false) }
+                LaunchedEffect(catExpanded, shelfType) {
+                    if (catExpanded) shelfVM.loadCategoryCounts()
+                }
                 IconButton(onClick = { catExpanded = true }) {
                     Icon(
                         imageVector = Icons.Filled.Category,

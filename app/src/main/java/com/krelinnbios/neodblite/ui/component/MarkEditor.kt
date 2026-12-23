@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -40,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +65,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.krelinnbios.neodblite.data.model.Category
@@ -74,7 +75,6 @@ import com.krelinnbios.neodblite.data.model.Visibility
 import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.ui.i18n.AppLanguage
 import com.krelinnbios.neodblite.ui.i18n.LocalAppStrings
-import kotlinx.coroutines.launch
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -206,7 +206,6 @@ fun MarkEditor(
 ) {
     val strings = LocalAppStrings.current
     val repo = App.container.repository
-    val scope = rememberCoroutineScope()
 
     var shelf by remember(existing) { mutableStateOf(existing?.shelf ?: ShelfType.WISHLIST) }
     var grade by remember(existing) { mutableIntStateOf(existing?.grade ?: 0) }
@@ -225,23 +224,9 @@ fun MarkEditor(
 
     var allTags by remember { mutableStateOf<List<Tag>>(emptyList()) }
 
-    // 加载用户的所有标签（加载多页）
+    // 加载用户的所有标签（并发分页并复用仓库短期缓存）
     LaunchedEffect(Unit) {
-        scope.launch {
-            val loadedTags = mutableListOf<Tag>()
-            var page = 1
-            var hasMore = true
-
-            while (hasMore && page <= 10) { // 最多加载10页
-                repo.myTags(page).onSuccess { pagedTags ->
-                    loadedTags.addAll(pagedTags.data)
-                    hasMore = page < pagedTags.pages
-                    page++
-                }.onFailure {
-                    hasMore = false
-                }
-            }
-
+        repo.allMyTags(maxPages = 10).onSuccess { loadedTags ->
             allTags = loadedTags.sortedBy { it.bestTitle.lowercase() }
         }
     }
@@ -337,6 +322,8 @@ fun MarkEditor(
         }
 
         Spacer(Modifier.height(moduleSpacing))
+        val scoreInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val scoreSliderColors = SliderDefaults.colors()
         val scoreMeasurer = rememberTextMeasurer()
         val scoreDensity = LocalDensity.current
         val scoreStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
@@ -356,6 +343,15 @@ fun MarkEditor(
                 onValueChange = { grade = sliderValueToGrade(it) },
                 valueRange = 0f..10f,
                 steps = 9,
+                interactionSource = scoreInteraction,
+                colors = scoreSliderColors,
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = scoreInteraction,
+                        colors = scoreSliderColors,
+                        thumbSize = DpSize(4.dp, 26.dp)
+                    )
+                },
                 modifier = Modifier
                     .weight(1f)
                     .height(32.dp)

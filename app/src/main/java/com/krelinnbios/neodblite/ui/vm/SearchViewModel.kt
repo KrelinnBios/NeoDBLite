@@ -8,6 +8,7 @@ import com.krelinnbios.neodblite.data.model.MarkSchema
 import com.krelinnbios.neodblite.global.App
 import com.krelinnbios.neodblite.ui.UiState
 import com.krelinnbios.neodblite.ui.friendlyMessage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -39,6 +40,16 @@ class SearchViewModel : ViewModel() {
 
     /** 请求序号：每次新的搜索、刷新或重置 +1；在途回包序号落后即整体丢弃，避免旧结果覆盖新状态。 */
     private var epoch = 0
+    private var searchJob: Job? = null
+    private val markJobs = mutableSetOf<Job>()
+
+    private fun cancelInFlight() {
+        searchJob?.cancel()
+        searchJob = null
+        markJobs.forEach { it.cancel() }
+        markJobs.clear()
+        _refreshing.value = false
+    }
 
     private val _loadingMore = MutableStateFlow(false)
     val loadingMore: StateFlow<Boolean> = _loadingMore.asStateFlow()
@@ -55,6 +66,7 @@ class SearchViewModel : ViewModel() {
     /** 清空当前结果状态，并作废仍在途的旧回包。 */
     private fun resetResults() {
         epoch++
+        cancelInFlight()
         page = 1
         pages = 1
         accumulated.clear()
@@ -65,21 +77,21 @@ class SearchViewModel : ViewModel() {
     fun refresh() {
         val q = _query.value.trim()
         if (q.isBlank() || _refreshing.value) return
-        _refreshing.value = true
         val requestEpoch = ++epoch
-        viewModelScope.launch {
+        cancelInFlight()
+        _refreshing.value = true
+        searchJob = viewModelScope.launch {
             val result = repo.search(q, _category.value, 1)
             _refreshing.value = false
             if (requestEpoch != epoch) return@launch
             result
                 .onSuccess {
-                    val marks = loadMarks(it.data)
-                    if (requestEpoch != epoch) return@onSuccess
                     page = 1
                     pages = it.pages
                     accumulated.clear()
-                    appendUnique(marks)
+                    appendUnique(it.data.map { item -> MarkSchema(item = item) })
                     _state.value = UiState.Success(accumulated.toList())
+                    enrichMarks(it.data, requestEpoch)
                 }
                 .onFailure {
                     if (requestEpoch != epoch) return@onFailure
@@ -122,16 +134,16 @@ class SearchViewModel : ViewModel() {
         accumulated.clear()
         _state.value = UiState.Loading
         val requestEpoch = ++epoch
-        viewModelScope.launch {
+        cancelInFlight()
+        searchJob = viewModelScope.launch {
             val result = repo.search(q, _category.value, page)
             if (requestEpoch != epoch) return@launch
             result
                 .onSuccess {
-                    val marks = loadMarks(it.data)
-                    if (requestEpoch != epoch) return@onSuccess
                     pages = it.pages
-                    appendUnique(marks)
+                    appendUnique(it.data.map { item -> MarkSchema(item = item) })
                     _state.value = UiState.Success(accumulated.toList())
+                    enrichMarks(it.data, requestEpoch)
                 }
                 .onFailure {
                     if (requestEpoch != epoch) return@onFailure
@@ -150,14 +162,40 @@ class SearchViewModel : ViewModel() {
             _loadingMore.value = false
             if (requestEpoch != epoch) return@launch
             result.onSuccess {
-                val marks = loadMarks(it.data)
-                if (requestEpoch != epoch) return@onSuccess
                 page += 1
                 pages = it.pages
-                appendUnique(marks)
+                appendUnique(it.data.map { item -> MarkSchema(item = item) })
                 _state.value = UiState.Success(accumulated.toList())
+                enrichMarks(it.data, requestEpoch)
             }
         }
+    }
+
+    private fun enrichMarks(items: List<ItemBrief>, requestEpoch: Int) {
+        if (items.isEmpty()) return
+        lateinit var job: Job
+        job = viewModelScope.launch {
+            try {
+                val enriched = loadMarks(items)
+                if (requestEpoch != epoch) return@launch
+                val byKey = enriched.associateBy(::itemKey)
+                var changed = false
+                for (index in accumulated.indices) {
+                    val existing = accumulated[index]
+                    val updated = byKey[itemKey(existing)] ?: continue
+                    if (updated != existing) {
+                        accumulated[index] = updated
+                        changed = true
+                    }
+                }
+                if (changed) {
+                    _state.value = UiState.Success(accumulated.toList())
+                }
+            } finally {
+                markJobs.remove(job)
+            }
+        }
+        markJobs.add(job)
     }
 
     val canLoadMore: Boolean get() = page < pages

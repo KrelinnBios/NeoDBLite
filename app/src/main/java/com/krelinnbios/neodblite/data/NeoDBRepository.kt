@@ -16,7 +16,9 @@ import com.krelinnbios.neodblite.data.model.NeoUser
 import com.krelinnbios.neodblite.data.model.PagedMarks
 import com.krelinnbios.neodblite.data.model.SearchResult
 import com.krelinnbios.neodblite.data.model.ShelfType
+import com.krelinnbios.neodblite.data.model.Tag
 import com.krelinnbios.neodblite.data.model.filterByShelf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -32,6 +34,21 @@ import java.io.IOException
 class NeoDBRepository(private val client: NeoDBClient) {
 
     private val api get() = client.api
+
+    private data class TagsCache(
+        val sessionKey: String,
+        val tags: List<Tag>,
+        val isComplete: Boolean,
+        val cachedMaxPages: Int,
+        val fetchedAtMs: Long
+    )
+
+    @Volatile
+    private var tagsCache: TagsCache? = null
+
+    fun invalidateTagsCache() {
+        tagsCache = null
+    }
 
     suspend fun me(): Result<NeoUser> = io { api.me() }
 
@@ -104,24 +121,32 @@ class NeoDBRepository(private val client: NeoDBClient) {
 
     /** 首页精选合集；老实例没有该接口时返回失败，由调用方隐藏模块。 */
     suspend fun trendingCollections(): Result<List<Collection>> = io {
-        val collections = api.trendingCollections()
-        if (collections.isEmpty()) return@io collections
         val host = client.host
-        // Fetch the public card thumbnails in one request, not the full contents of each list.
-        val previews = try {
-            DiscoverHtmlParser.parseCollectionCovers(
-                api.htmlPage("discover/collections/").string(), host
-            )
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyMap()
-        }
-        collections.map { collection ->
-            val covers = previews[collection.uuid].orEmpty()
-            collection.copy(coverPreviewUrls = covers.ifEmpty {
-                listOf("https://$host/static/img/default-cover-collection.png")
-            })
+        coroutineScope {
+            val previewJob = async {
+                try {
+                    DiscoverHtmlParser.parseCollectionCovers(
+                        api.htmlPage("discover/collections/").string(), host
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    emptyMap()
+                }
+            }
+            val collections = api.trendingCollections()
+            if (collections.isEmpty()) {
+                previewJob.cancel()
+                return@coroutineScope collections
+            }
+            // Fetch the public card thumbnails concurrently in one request.
+            val previews = previewJob.await()
+            collections.map { collection ->
+                val covers = previews[collection.uuid].orEmpty()
+                collection.copy(coverPreviewUrls = covers.ifEmpty {
+                    listOf("https://$host/static/img/default-cover-collection.png")
+                })
+            }
         }
     }
 
@@ -180,6 +205,50 @@ class NeoDBRepository(private val client: NeoDBClient) {
 
     suspend fun myTags(page: Int): Result<PagedTags> = io { api.myTags(page) }
 
+    /**
+     * 并发拉取用户标签并做会话级短期内存缓存，避免打开标记编辑器或标签菜单时反复串行翻页。
+     */
+    suspend fun allMyTags(
+        maxPages: Int = Int.MAX_VALUE,
+        forceRefresh: Boolean = false
+    ): Result<List<Tag>> = io {
+        val key = client.sessionKey
+        val now = System.currentTimeMillis()
+        val cached = tagsCache
+        if (
+            !forceRefresh &&
+            cached != null &&
+            cached.sessionKey == key &&
+            (now - cached.fetchedAtMs) < TAGS_CACHE_TTL_MS &&
+            (cached.isComplete || maxPages <= cached.cachedMaxPages)
+        ) {
+            return@io cached.tags
+        }
+
+        val first = api.myTags(1)
+        val totalPages = first.pages.coerceAtLeast(1)
+        val targetPages = minOf(totalPages, maxPages.coerceAtLeast(1))
+        val tags = if (targetPages > 1) {
+            val rest = coroutineScope {
+                (2..targetPages).map { page -> async { api.myTags(page) } }.awaitAll()
+            }
+            buildList {
+                addAll(first.data)
+                rest.forEach { addAll(it.data) }
+            }
+        } else {
+            first.data
+        }
+        tagsCache = TagsCache(
+            sessionKey = key,
+            tags = tags,
+            isComplete = totalPages <= targetPages,
+            cachedMaxPages = targetPages,
+            fetchedAtMs = System.currentTimeMillis()
+        )
+        tags
+    }
+
     suspend fun tagItems(uuid: String, page: Int): Result<PagedTagItems> =
         io { api.tagItems(uuid, page) }
 
@@ -195,15 +264,23 @@ class NeoDBRepository(private val client: NeoDBClient) {
         if (normalized.isBlank()) {
             emptyList()
         } else {
-            listOf(
-                CommunityEntryType.COMMENT to "comments",
-                CommunityEntryType.REVIEW to "reviews",
-                CommunityEntryType.NOTE to "notes"
-            ).flatMap { (type, suffix) ->
-                runCatching {
-                    val html = api.htmlFragment("$normalized/$suffix").string()
-                    CommunityHtmlParser.parse(type, html, host)
-                }.getOrElse { emptyList() }
+            coroutineScope {
+                listOf(
+                    CommunityEntryType.COMMENT to "comments",
+                    CommunityEntryType.REVIEW to "reviews",
+                    CommunityEntryType.NOTE to "notes"
+                ).map { (type, suffix) ->
+                    async {
+                        try {
+                            val html = api.htmlFragment("$normalized/$suffix").string()
+                            CommunityHtmlParser.parse(type, html, host)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
+                    }
+                }.awaitAll().flatten()
             }
                 // 三类内容合并后按发布时间新到旧排序，默认只展示最新的 10 条；
                 // 每类片段本身已是新到旧，稳定排序保持同龄条目的原有顺序，
@@ -232,6 +309,7 @@ class NeoDBRepository(private val client: NeoDBClient) {
     suspend fun postMark(uuid: String, body: MarkInRequest): Result<Unit> = io {
         val resp = api.postMark(uuid, body)
         if (!resp.isSuccessful) throw IOException("保存标记失败：HTTP ${resp.code()}")
+        invalidateTagsCache()
         Unit
     }
 
@@ -240,9 +318,14 @@ class NeoDBRepository(private val client: NeoDBClient) {
         if (!resp.isSuccessful && resp.code() != 404) {
             throw IOException("删除标记失败：HTTP ${resp.code()}")
         }
+        invalidateTagsCache()
         Unit
     }
 
     private suspend inline fun <T> io(crossinline block: suspend () -> T): Result<T> =
         withContext(Dispatchers.IO) { runCatching { block() } }
+
+    companion object {
+        private const val TAGS_CACHE_TTL_MS = 5L * 60 * 1000
+    }
 }

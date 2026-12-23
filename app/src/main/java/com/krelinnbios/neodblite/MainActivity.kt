@@ -231,7 +231,7 @@ private fun MainScaffold(
     LaunchedEffect(currentLanguage) {
         if (refreshedLanguage != currentLanguage) {
             refreshedLanguage = currentLanguage
-            discoverVM.refresh()
+            discoverVM.refresh(clearCache = true)
             shelfVM.refresh()
             profileVM.refresh()
         }

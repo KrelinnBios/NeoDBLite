@@ -199,7 +199,7 @@ private fun ProfileHeader(
     var bioExpanded by remember(user.url, user.username, user.externalAcct) { mutableStateOf(false) }
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -316,7 +316,7 @@ private fun ProfileSettingsDialog(
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(0.88f),
-            shape = MaterialTheme.shapes.small,
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
@@ -594,7 +594,7 @@ private fun CollectionsEntry(onClick: () -> Unit) {
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -620,7 +620,7 @@ private fun TargetsSection(
     val strings = LocalAppStrings.current
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -683,7 +683,7 @@ private fun ShelfSummary(
     val total = ShelfType.entries.sumOf { counts[it] ?: 0 }
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -787,7 +787,7 @@ private fun RecentSection(
 ) {
     Surface(
         modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

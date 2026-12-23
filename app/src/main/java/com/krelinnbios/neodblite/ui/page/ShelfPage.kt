@@ -38,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import com.krelinnbios.neodblite.ui.theme.neoDBSheetShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -412,7 +413,8 @@ fun ShelfPage(
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
                 onDismissRequest = { editingMark = null },
-                sheetState = sheetState
+                sheetState = sheetState,
+                shape = neoDBSheetShape()
             ) {
                 MarkEditor(
                     category = Category.fromApi(item.category ?: item.type),

@@ -209,7 +209,7 @@ fun DisclosureArrow(
 fun CoverImage(url: String?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         if (!url.isNullOrBlank()) {

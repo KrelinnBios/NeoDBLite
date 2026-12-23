@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import com.krelinnbios.neodblite.ui.theme.neoDBSheetShape
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -191,7 +192,8 @@ fun ItemDetailPage(
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
                 onDismissRequest = { showSheet = false },
-                sheetState = sheetState
+                sheetState = sheetState,
+                shape = neoDBSheetShape()
             ) {
                 MarkEditor(
                     category = category,
@@ -298,7 +300,7 @@ private fun DetailContent(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.extraSmall,
                 shadowElevation = 4.dp
             ) {
                 CoverImage(
@@ -311,7 +313,7 @@ private fun DetailContent(
         Spacer(Modifier.height(16.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.small,
+            shape = MaterialTheme.shapes.medium,
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
@@ -395,7 +397,7 @@ private fun DetailContent(
             Spacer(Modifier.height(12.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -438,7 +440,7 @@ private fun DetailContent(
             val briefCollapsible = briefOverflowing || briefExpanded
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -1023,7 +1025,7 @@ private fun CommunityEntryCard(entry: CommunityEntry) {
                     Modifier.clickable { Browser.open(context, url) }
                 } ?: Modifier
             ),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {

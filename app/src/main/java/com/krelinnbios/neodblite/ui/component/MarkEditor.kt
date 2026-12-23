@@ -375,6 +375,7 @@ fun MarkEditor(
             value = comment,
             onValueChange = { comment = it },
             label = { Text(strings.shortCommentOptional) },
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
             minLines = 3,
             maxLines = 3
@@ -389,6 +390,7 @@ fun MarkEditor(
                 tagError = false
             },
             label = { Text(strings.tagsOptional) },
+            shape = MaterialTheme.shapes.small,
             isError = hasTagWarning,
             supportingText = if (hasTagWarning) {
                 { Text(strings.invalidTagInput) }
@@ -405,7 +407,7 @@ fun MarkEditor(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 120.dp),
-                shape = MaterialTheme.shapes.extraSmall,
+                shape = MaterialTheme.shapes.small,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 color = Color.Transparent
             ) {
@@ -464,6 +466,7 @@ fun MarkEditor(
                     dateError = false
                 },
                 label = { Text("${strings.markDate} (YYYY-MM-DD)") },
+                shape = MaterialTheme.shapes.small,
                 visualTransformation = markDateVisualTransformation,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 isError = hasDateWarning,

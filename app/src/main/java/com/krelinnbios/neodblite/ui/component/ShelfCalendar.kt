@@ -90,7 +90,7 @@ fun ShelfCalendar(
     val maxCount = counts.filterKeys { it.startsWith(ym) }.values.maxOrNull() ?: 0
     val colors = MaterialTheme.colorScheme
     val primary = colors.primary
-    val corner = MaterialTheme.shapes.small
+    val corner = MaterialTheme.shapes.extraSmall
     val calendarOutline = colors.outline.copy(alpha = 0.35f)
 
     Column(
@@ -100,7 +100,7 @@ fun ShelfCalendar(
             .border(
                 width = 1.dp,
                 color = calendarOutline,
-                shape = corner
+                shape = MaterialTheme.shapes.medium
             )
             .padding(4.dp)
     ) {

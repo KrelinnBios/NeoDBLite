@@ -29,7 +29,7 @@ internal fun CollectionCover(collection: Collection, modifier: Modifier = Modifi
     val custom = collection.coverImageUrl?.takeIf { it.isNotBlank() }
     val context = LocalContext.current
     Box(
-        modifier = modifier.clip(MaterialTheme.shapes.small)
+        modifier = modifier.clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {

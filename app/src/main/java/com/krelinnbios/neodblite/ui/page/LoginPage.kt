@@ -60,6 +60,7 @@ fun LoginPage(authVM: AuthViewModel) {
             value = host,
             onValueChange = { host = it },
             label = { Text(strings.instanceHost) },
+            shape = MaterialTheme.shapes.small,
             placeholder = { Text("neodb.social") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()

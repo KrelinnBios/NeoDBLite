@@ -129,7 +129,7 @@ fun SupportProjectDialog(onDismiss: () -> Unit) {
                             .widthIn(max = 240.dp)
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(MaterialTheme.shapes.small)
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .pointerInput(Unit) { detectTapGestures(onLongPress = { onSaveCode() }) }
                             .semantics {
                                 onLongClick(label = strings.saveImage) {

@@ -59,8 +59,8 @@ jobs:
       # 日常提交的编译门禁：不打包、不签名，只保证代码能编译、单测全绿。
       # 附带作用：把 Gradle 依赖缓存写到默认分支，发版（tag）构建只能读缓存，
       # 全靠这里保温，否则每次发版都从零下载依赖。
-      - name: Compile debug Kotlin
-        run: ./gradlew compileDebugKotlin --stacktrace
+      - name: Compile debug and release Kotlin and Java
+        run: ./gradlew compileDebugJavaWithJavac compileReleaseJavaWithJavac --stacktrace
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
